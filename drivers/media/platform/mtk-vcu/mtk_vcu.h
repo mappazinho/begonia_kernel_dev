@@ -307,4 +307,10 @@ extern void mtk_vcodec_gce_timeout_dump(void *ctx);
 int vcu_set_log(const char *val);
 int vcu_get_log(char *val, unsigned int val_len);
 
+/*
+ * vcu_is_legacy_abi - true when a legacy (pre-Codec2/OMX) vpud + VCU
+ * firmware ABI was detected at runtime, or legacy mode is forced.
+ */
+bool vcu_is_legacy_abi(struct platform_device *pdev);
+
 #endif /* _MTK_VCU_H */

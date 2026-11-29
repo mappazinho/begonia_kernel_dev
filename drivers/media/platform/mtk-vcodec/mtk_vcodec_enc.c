@@ -1501,7 +1501,9 @@ static int vidioc_venc_qbuf(struct file *file, void *priv,
 		mtkbuf->roimap = buf->reserved;
 		mtkbuf->frm_buf.roimap = buf->reserved;
 	}
-	if (buf->flags & V4L2_BUF_FLAG_HDR_META && buf->reserved != 0) {
+	if ((buf->flags & V4L2_BUF_FLAG_HDR_META ||
+	     buf->flags & 0x00800000 /* legacy pre-Codec2 HDR_META value */) &&
+	    buf->reserved != 0) {
 		struct dma_buf_attachment *buf_att;
 		struct sg_table *sgt;
 

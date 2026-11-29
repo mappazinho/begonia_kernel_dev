@@ -437,6 +437,8 @@ struct mtk_vcodec_ctx {
 	int hw_locked[MTK_VDEC_HW_NUM];
 	int async_mode;
 	int oal_vcodec;
+	/* legacy (pre-Codec2 / OMX) userspace detected on this context */
+	bool legacy_userspace;
 
 	enum v4l2_colorspace colorspace;
 	enum v4l2_ycbcr_encoding ycbcr_enc;

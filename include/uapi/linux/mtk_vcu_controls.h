@@ -233,11 +233,35 @@ struct share_obj {
 };
 
 struct log_test_nofuse {
-#if !IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY)
 	int type; // 0: set log from ks to us; 1: get log from us to ks;
-#endif
 	char log_info[LOG_INFO_SIZE];
 };
+
+/*
+ * Legacy (pre-Codec2 / OMX) vpud ABI. A legacy 32-bit or 64-bit vpud daemon
+ * uses a 72-byte share_obj and a log struct without the leading 'type' field.
+ * The kernel accepts both ioctl numbers and transparently translates, so a
+ * single kernel image works with both Codec2 (new vpud) and OMX (legacy vpud).
+ */
+#define LEGACY_SHARE_BUF_SIZE 72
+struct share_obj_legacy {
+	s32 id;
+	u32 len;
+	unsigned char share_buf[LEGACY_SHARE_BUF_SIZE];
+};
+
+struct log_test_nofuse_legacy {
+	char log_info[LOG_INFO_SIZE];
+};
+
+#define VCU_SET_OBJECT_LEGACY		_IOW('v', 0, struct share_obj_legacy)
+#define VCU_GET_OBJECT_LEGACY		_IOWR('v', 10, struct share_obj_legacy)
+#define VCU_GET_LOG_OBJECT_LEGACY	_IOW('v', 11, struct log_test_nofuse_legacy)
+#define VCU_SET_LOG_OBJECT_LEGACY	_IOW('v', 12, struct log_test_nofuse_legacy)
+
+#define COMPAT_VCU_SET_OBJECT_LEGACY	_IOW('v', 0, struct share_obj_legacy)
+#define COMPAT_VCU_GET_LOG_OBJECT_LEGACY _IOW('v', 11, struct log_test_nofuse_legacy)
+#define COMPAT_VCU_SET_LOG_OBJECT_LEGACY _IOW('v', 12, struct log_test_nofuse_legacy)
 
 #endif
 

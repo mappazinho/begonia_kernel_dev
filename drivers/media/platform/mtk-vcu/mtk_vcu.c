@@ -350,6 +350,14 @@ struct mtk_vcu {
 
 	/* for vcu dbg log*/
 	int enable_vcu_dbg_log;
+	/*
+	 * Runtime Codec2 vs OMX compatibility. Set when a legacy (pre-Codec2,
+	 * OMX-era) vpud daemon is detected using the old share_obj / log ABI,
+	 * or when CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY forces it. When set, the
+	 * kernel emits the legacy firmware layout so old vpud + old VCU
+	 * firmware keep working while new Codec2 vpud uses the new layout.
+	 */
+	bool legacy_abi;
 };
 
 static int mtk_vcu_write(const char *val, const struct kernel_param *kp);
@@ -493,7 +501,8 @@ end:
 }
 EXPORT_SYMBOL_GPL(vcu_ipi_send);
 
-static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg)
+static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg,
+	size_t obj_size)
 {
 	unsigned int i = 0;
 	int ret;
@@ -501,8 +510,9 @@ static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg)
 	struct share_obj share_buff_data;
 
 	user_data_addr = (unsigned char *)arg;
+	memset(&share_buff_data, 0, sizeof(share_buff_data));
 	ret = (long)copy_from_user(&share_buff_data, user_data_addr,
-				   (unsigned long)sizeof(struct share_obj));
+				   (unsigned long)obj_size);
 	if (ret != 0) {
 		pr_info("[VCU] %s(%d) Copy data from user failed!\n",
 			__func__, __LINE__);
@@ -525,7 +535,7 @@ static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg)
 		return ret;
 	}
 	ret = copy_to_user(user_data_addr, &vcu->user_obj[i],
-			   (unsigned long)sizeof(struct share_obj));
+			   (unsigned long)obj_size);
 	if (ret != 0) {
 		pr_info("[VCU] %s(%d) Copy data to user failed!\n",
 			__func__, __LINE__);
@@ -551,8 +561,14 @@ static int vcu_log_get(struct mtk_vcu *vcu, unsigned long arg)
 		return ret;
 	}
 
-	ret = copy_to_user(user_data_addr, vcu->vdec_log_info,
-			   (unsigned long)sizeof(struct log_test_nofuse));
+	if (vcu->legacy_abi) {
+		/* legacy vpud expects log_info at offset 0, no 'type' field */
+		ret = copy_to_user(user_data_addr, vcu->vdec_log_info->log_info,
+				   (unsigned long)LOG_INFO_SIZE);
+	} else {
+		ret = copy_to_user(user_data_addr, vcu->vdec_log_info,
+				   (unsigned long)sizeof(struct log_test_nofuse));
+	}
 	if (ret != 0) {
 		pr_info("[VCU] %s(%d) Copy data to user failed!\n",
 			__func__, __LINE__);
@@ -570,8 +586,16 @@ static int vcu_log_set(struct mtk_vcu *vcu, unsigned long arg)
 
 	user_data_addr = (unsigned char *)arg;
 
-	ret = (long)copy_from_user(vcu->vdec_log_info, user_data_addr,
+	if (vcu->legacy_abi) {
+		/* legacy vpud sends log_info at offset 0, no 'type' field */
+		memset(vcu->vdec_log_info->log_info, 0, LOG_INFO_SIZE);
+		ret = (long)copy_from_user(vcu->vdec_log_info->log_info,
+				user_data_addr, (unsigned long)LOG_INFO_SIZE);
+		vcu->vdec_log_info->type = 0;
+	} else {
+		ret = (long)copy_from_user(vcu->vdec_log_info, user_data_addr,
 				(unsigned long)sizeof(struct log_test_nofuse));
+	}
 	if (ret != 0) {
 		pr_info("[VCU] %s(%d) Copy data from user failed!\n",
 			__func__, __LINE__);
@@ -1243,6 +1267,21 @@ unsigned int vcu_get_vdec_hw_capa(struct platform_device *pdev)
 }
 EXPORT_SYMBOL_GPL(vcu_get_vdec_hw_capa);
 
+bool vcu_is_legacy_abi(struct platform_device *pdev)
+{
+	struct mtk_vcu *vcu;
+
+	if (pdev == NULL)
+		return IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY);
+
+	vcu = platform_get_drvdata(pdev);
+	if (vcu == NULL)
+		return IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY);
+
+	return vcu->legacy_abi || IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY);
+}
+EXPORT_SYMBOL_GPL(vcu_is_legacy_abi);
+
 unsigned int vcu_get_venc_hw_capa(struct platform_device *pdev)
 {
 	struct mtk_vcu *vcu = platform_get_drvdata(pdev);
@@ -1892,35 +1931,53 @@ static long mtk_vcu_unlocked_ioctl(struct file *file, unsigned int cmd,
 	dev = vcu_dev->dev;
 	switch (cmd) {
 	case VCU_SET_OBJECT:
+	case VCU_SET_OBJECT_LEGACY: {
+		size_t obj_size = (cmd == VCU_SET_OBJECT_LEGACY) ?
+			sizeof(struct share_obj_legacy) : sizeof(struct share_obj);
+
 		user_data_addr = (unsigned char *)arg;
+		memset(&share_buff_data, 0, sizeof(share_buff_data));
 		ret = (long)copy_from_user(&share_buff_data, user_data_addr,
-			(unsigned long)sizeof(struct share_obj));
+			(unsigned long)obj_size);
 		if (ret != 0L || share_buff_data.id >= (int)IPI_MAX ||
 		    share_buff_data.id < (int)IPI_VCU_INIT) {
 			pr_info("[VCU] %s(%d) Copy data from user failed!\n",
 			       __func__, __LINE__);
 			return -EINVAL;
 		}
+		if (cmd == VCU_SET_OBJECT_LEGACY)
+			vcu_dev->legacy_abi = true;
 		ret = vcu_ipi_handler(vcu_dev, &share_buff_data);
 		ret = (long)copy_to_user(user_data_addr, &share_buff_data,
-			(unsigned long)sizeof(struct share_obj));
+			(unsigned long)obj_size);
 		if (ret != 0L) {
 			pr_info("[VCU] %s(%d) Copy data to user failed!\n",
 			       __func__, __LINE__);
 			return -EINVAL;
 		}
 		break;
+	}
 	case VCU_GET_OBJECT:
-		ret = vcu_ipi_get(vcu_dev, arg);
+		ret = vcu_ipi_get(vcu_dev, arg, sizeof(struct share_obj));
+		break;
+	case VCU_GET_OBJECT_LEGACY:
+		vcu_dev->legacy_abi = true;
+		ret = vcu_ipi_get(vcu_dev, arg, sizeof(struct share_obj_legacy));
 		break;
 	case VCU_GET_LOG_OBJECT:
 		ret = vcu_log_get(vcu_dev, arg);
 		break;
-#if !IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY)
 	case VCU_SET_LOG_OBJECT:
 		ret = vcu_log_set(vcu_dev, arg);
 		break;
-#endif
+	case VCU_GET_LOG_OBJECT_LEGACY:
+		vcu_dev->legacy_abi = true;
+		ret = vcu_log_get(vcu_dev, arg);
+		break;
+	case VCU_SET_LOG_OBJECT_LEGACY:
+		vcu_dev->legacy_abi = true;
+		ret = vcu_log_set(vcu_dev, arg);
+		break;
 	case VCU_MVA_ALLOCATION:
 	case VCU_PA_ALLOCATION:
 		user_data_addr = (unsigned char *)arg;

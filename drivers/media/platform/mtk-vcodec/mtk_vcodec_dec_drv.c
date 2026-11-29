@@ -109,10 +109,15 @@ static int fops_vcodec_open(struct file *file)
 
 		if (vcu_compare_version(dev->vcu_plat_dev,
 			MTK_VCU_FW_VERSION) != 0) {
-			mtk_v4l2_err("Invalid vcu firmware, should be %s!",
+			/*
+			 * Codec2/OMX backwards compatibility: don't hard-fail on
+			 * a firmware version mismatch. Legacy (pre-Codec2/OMX)
+			 * vpud + VCU firmware is supported via the runtime legacy
+			 * ABI detection in mtk-vcu; a mismatched version just
+			 * selects legacy mode instead of rejecting the ROM.
+			 */
+			mtk_v4l2_err("VCU firmware version != %s; enabling legacy compat",
 						 MTK_VCU_FW_VERSION);
-			ret = -EPERM;
-			goto err_load_fw;
 		}
 
 		dev->dec_capability =

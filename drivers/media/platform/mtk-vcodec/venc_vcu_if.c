@@ -551,87 +551,116 @@ int vcu_enc_encode(struct venc_vcu_inst *vcu, unsigned int bs_mode,
 				   struct mtk_vcodec_mem *bs_buf,
 				   unsigned int *bs_size)
 {
-
 	struct venc_ap_ipi_msg_enc out;
+	struct venc_ap_ipi_msg_enc_legacy out_legacy;
 	struct venc_vsi *vsi = (struct venc_vsi *)vcu->vsi;
+	struct venc_vsi_legacy *vsi_legacy = (struct venc_vsi_legacy *)vcu->vsi;
+	bool legacy = vcu_is_legacy_abi(vcu->dev);
+	/* meta fields live in venc_vsi; address them via the right layout */
+	__s16 *meta_fd16 = legacy ? &vsi_legacy->meta_fd : &vsi->meta_fd;
+	__u32 *meta_size = legacy ? &vsi_legacy->meta_size : &vsi->meta_size;
+	__u64 *meta_addr = legacy ? &vsi_legacy->meta_addr : &vsi->meta_addr;
 	unsigned int i, ret;
-
+	void *msg = legacy ? (void *)&out_legacy : (void *)&out;
+	unsigned int msg_len = legacy ? sizeof(out_legacy) : sizeof(out);
+	__s16 out_bs_fd = 0;
 	mtk_vcodec_debug(vcu, "bs_mode %d ->", bs_mode);
 
-	if (sizeof(out) > SHARE_BUF_SIZE) {
+	if (sizeof(out) > SHARE_BUF_SIZE || sizeof(out_legacy) > SHARE_BUF_SIZE) {
 		mtk_vcodec_err(vcu, "venc_ap_ipi_msg_enc cannot be large than %d",
 					   SHARE_BUF_SIZE);
 		return -EINVAL;
 	}
 
 	memset(&out, 0, sizeof(out));
-	out.msg_id = AP_IPIMSG_ENC_ENCODE;
-	out.vcu_inst_addr = vcu->inst_addr;
-	out.bs_mode = bs_mode;
+	memset(&out_legacy, 0, sizeof(out_legacy));
+	if (legacy) {
+		out_legacy.msg_id = AP_IPIMSG_ENC_ENCODE;
+		out_legacy.vcu_inst_addr = vcu->inst_addr;
+		out_legacy.bs_mode = bs_mode;
+	} else {
+		out.msg_id = AP_IPIMSG_ENC_ENCODE;
+		out.vcu_inst_addr = vcu->inst_addr;
+		out.bs_mode = bs_mode;
+	}
+
 	if (frm_buf) {
-		out.fb_num_planes = frm_buf->num_planes;
-		for (i = 0; i < frm_buf->num_planes; i++) {
-			out.input_addr[i] =
-				frm_buf->fb_addr[i].dma_addr;
-			out.input_size[i] =
-				frm_buf->fb_addr[i].size;
-			out.input_fd[i] =
-				get_mapped_fd(frm_buf->fb_addr[i].dmabuf);
-			out.data_offset[i] =
-				frm_buf->fb_addr[i].data_offset;
-		}
-		if (frm_buf->has_meta) {
-			vsi->meta_fd =
-				get_mapped_fd(frm_buf->meta_dma);
-			vsi->meta_size = sizeof(struct mtk_hdr_dynamic_info);
-			vsi->meta_addr = frm_buf->meta_addr;
+		if (legacy) {
+			out_legacy.fb_num_planes = frm_buf->num_planes;
+			for (i = 0; i < frm_buf->num_planes; i++) {
+				out_legacy.input_addr[i] = frm_buf->fb_addr[i].dma_addr;
+				out_legacy.input_size[i] = frm_buf->fb_addr[i].size;
+				out_legacy.input_fd[i] = get_mapped_fd(frm_buf->fb_addr[i].dmabuf);
+				out_legacy.data_offset[i] = frm_buf->fb_addr[i].data_offset;
+			}
 		} else {
-			vsi->meta_fd = 0;
-			vsi->meta_size = 0;
-			vsi->meta_addr = 0;
+			out.fb_num_planes = frm_buf->num_planes;
+			for (i = 0; i < frm_buf->num_planes; i++) {
+				out.input_addr[i] = frm_buf->fb_addr[i].dma_addr;
+				out.input_size[i] = frm_buf->fb_addr[i].size;
+				out.input_fd[i] = get_mapped_fd(frm_buf->fb_addr[i].dmabuf);
+				out.data_offset[i] = frm_buf->fb_addr[i].data_offset;
+			}
 		}
 
-		if (frm_buf->qpmap != 0) {
-			out.qpmap = frm_buf->qpmap;
+		if (frm_buf->has_meta) {
+			*meta_fd16 = (__s16)get_mapped_fd(frm_buf->meta_dma);
+			*meta_size = sizeof(struct mtk_hdr_dynamic_info);
+			*meta_addr = frm_buf->meta_addr;
+		} else {
+			*meta_fd16 = 0;
+			*meta_size = 0;
+			*meta_addr = 0;
 		}
+
+		if (!legacy && frm_buf->qpmap != 0)
+			out.qpmap = frm_buf->qpmap;
 
 		mtk_vcodec_debug(vcu, " num_planes = %d input (dmabuf:%lx fd:%x), metafd %x metasize %d %llx",
 			frm_buf->num_planes,
 			(unsigned long)frm_buf->fb_addr[0].dmabuf,
-			out.input_fd[0], vsi->meta_fd, vsi->meta_size,
-			vsi->meta_addr);
+			legacy ? out_legacy.input_fd[0] : out.input_fd[0],
+			*meta_fd16, *meta_size, *meta_addr);
 	}
 
 	if (bs_buf) {
-		out.bs_addr = bs_buf->dma_addr;
-		out.bs_size = bs_buf->size;
-		out.bs_fd = get_mapped_fd(bs_buf->dmabuf);
+		if (legacy) {
+			out_legacy.bs_addr = bs_buf->dma_addr;
+			out_legacy.bs_size = bs_buf->size;
+			out_legacy.bs_fd = get_mapped_fd(bs_buf->dmabuf);
+			out_bs_fd = out_legacy.bs_fd;
+		} else {
+			out.bs_addr = bs_buf->dma_addr;
+			out.bs_size = bs_buf->size;
+			out.bs_fd = get_mapped_fd(bs_buf->dmabuf);
+			out_bs_fd = out.bs_fd;
+		}
 		mtk_vcodec_debug(vcu, " output (dma:%lx fd:%x)",
-			(unsigned long)bs_buf->dmabuf,
-			out.bs_fd);
+			(unsigned long)bs_buf->dmabuf, out_bs_fd);
 	}
 
 	mutex_lock(vcu->ctx_ipi_binding);
 	vcu_enc_set_ctx(vcu, frm_buf, bs_buf);
-	ret = vcu_enc_send_msg(vcu, &out, sizeof(out));
+	ret = vcu_enc_send_msg(vcu, msg, msg_len);
 	mutex_unlock(vcu->ctx_ipi_binding);
 
 	if (ret)
 		mtk_vcodec_err(vcu, "AP_IPIMSG_ENC_ENCODE %d fail %d", bs_mode, ret);
 
 	if (frm_buf) {
+		__s16 *input_fd = legacy ? out_legacy.input_fd : out.input_fd;
 		for (i = 0; i < frm_buf->num_planes; i++) {
 			if (frm_buf->fb_addr[i].dmabuf != NULL)
-				close_mapped_fd(out.input_fd[i]);
+				close_mapped_fd(input_fd[i]);
 		}
 		if (frm_buf->has_meta) {
-			close_mapped_fd(vsi->meta_fd);
+			close_mapped_fd(*meta_fd16);
 			dma_buf_put(frm_buf->meta_dma);
 		}
 	}
 
 	if (bs_buf && bs_buf->dmabuf != NULL)
-		close_mapped_fd(out.bs_fd);
+		close_mapped_fd(out_bs_fd);
 
 	mtk_vcodec_debug(vcu, "bs_mode %d size %d key_frm %d ret %d<-",
 		bs_mode, vcu->bs_size, vcu->is_key_frm, ret);

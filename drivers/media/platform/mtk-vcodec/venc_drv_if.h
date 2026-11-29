@@ -46,8 +46,26 @@ struct venc_inst {
 	unsigned int prepend_hdr;
 	struct venc_vcu_inst vcu_inst;
 	struct venc_vsi *vsi;
+	struct venc_vsi_legacy *vsi_legacy;
+	bool legacy_abi;
 	struct mtk_vcodec_ctx *ctx;
 };
+
+/*
+ * Runtime Codec2 vs OMX layout selection. When legacy_abi is set, the shared
+ * venc_vsi is the shorter pre-Codec2 layout and new-only fields are skipped.
+ */
+#define VENC_VSI_FIELD(inst, name) \
+	(*((inst)->legacy_abi ? &(inst)->vsi_legacy->name : &(inst)->vsi->name))
+#define VENC_VSI_CFG(inst, name) \
+	(*((inst)->legacy_abi ? &(inst)->vsi_legacy->config.name : \
+		&(inst)->vsi->config.name))
+#define VENC_VSI_VENC(inst, name) \
+	(*((inst)->legacy_abi ? &(inst)->vsi_legacy->venc.name : \
+		&(inst)->vsi->venc.name))
+#define VENC_VSI_LISTFREE(inst) \
+	((inst)->legacy_abi ? &(inst)->vsi_legacy->list_free : \
+		&(inst)->vsi->list_free)
 
 /*
  * enum venc_start_opt - encode frame option used in venc_if_encode()

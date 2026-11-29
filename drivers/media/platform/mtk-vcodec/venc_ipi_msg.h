@@ -514,4 +514,87 @@ struct venc_vsi {
 	__s16 meta_fd;
 };
 
+
+/*
+ * Legacy (pre-Codec2 / OMX) encoder ABI.
+ *
+ * The Codec2 port adds a 'svp_is_hal_secure_handle' field, eight QP/refp
+ * fields to 'struct venc_vcu_config', a 'qpmap' field to 'struct venc_info',
+ * and three fields to 'struct venc_ap_ipi_msg_enc'. A legacy vpud + legacy
+ * VCU firmware (OMX ROM) expects the old, shorter layouts. The kernel keeps
+ * both definitions and selects at runtime (see venc_inst.legacy_abi) so a
+ * single build works with both Codec2 and OMX userspace.
+ */
+struct venc_vcu_config_legacy {
+	__u32 input_fourcc;
+	__u32 bitrate;
+	__u32 pic_w;
+	__u32 pic_h;
+	__u32 buf_w;
+	__u32 buf_h;
+	__u32 gop_size;
+	__u32 intra_period;
+	__u32 framerate;
+	__u32 profile;
+	__u32 level;
+	__u32 wfd;
+	__u32 operationrate;
+	__u32 scenario;
+	__u32 prependheader;
+	__u32 bitratemode;
+	__u32 roi_rc_qp;
+	__u32 roion;
+	__u32 heif_grid_size;
+	struct mtk_color_desc color_desc;
+	__u32 resolutionChange;
+	__u32 max_w;
+	__u32 max_h;
+	__u32 num_b_frame;
+	__u32 slbc_ready;
+	__u32 i_qp;
+	__u32 p_qp;
+	__u32 b_qp;
+	__u32 svp_mode;
+	__u32 tsvc;
+};
+
+struct venc_info_legacy {
+	__u64 bs_dma;
+	__u64 bs_fd;
+	__u64 fb_dma[VIDEO_MAX_PLANES];
+	__u64 fb_fd[VIDEO_MAX_PLANES];
+	__u64 venc_bs_va;
+	__u64 venc_fb_va;
+	__u32 fb_num_planes;
+	__u32 index;
+	__u64 timestamp;
+	__u32 roimap;
+};
+
+struct venc_vsi_legacy {
+	struct venc_vcu_config_legacy config;
+	__u32  sizeimage[VIDEO_MAX_PLANES];
+	struct ring_input_list list_free;
+	struct venc_info_legacy venc;
+	__u32 sync_mode;
+	__u32 meta_size;
+	__u64 meta_addr;
+	__s16 meta_fd;
+};
+
+/* legacy AP->VCU encode command (no meta/qpmap, 32-bit addresses) */
+struct venc_ap_ipi_msg_enc_legacy {
+	__u32 msg_id;
+	__u32 vcu_inst_addr;
+	__u32 input_addr[3];
+	__u32 input_size[3];
+	__u32 bs_addr;
+	__u32 bs_size;
+	__u32 data_offset[3];
+	__s16 input_fd[3];
+	__s16 bs_fd;
+	__u8 fb_num_planes;
+	__u8 bs_mode;
+};
+
 #endif /* _VENC_IPI_MSG_H_ */

@@ -1228,14 +1228,25 @@ static int vidioc_vdec_qbuf(struct file *file, void *priv,
 				ctx->input_max_ts);
 		}
 	} else {
-		if (buf->reserved == 0xFFFFFFFF)
+		__u32 gen_fd = buf->reserved;
+
+		/*
+		 * Backwards compatibility: pre-Codec2 (OMX) userspace puts the
+		 * general buffer fd in v4l2_buffer.reserved2, Codec2 uses
+		 * reserved. Accept either; reserved wins when both are set.
+		 */
+		if (gen_fd == 0 && buf->reserved2 != 0) {
+			gen_fd = buf->reserved2;
+			ctx->legacy_userspace = true;
+		}
+		if (gen_fd == 0xFFFFFFFF)
 			mtkbuf->general_user_fd = -1;
 		else
-			mtkbuf->general_user_fd = (int)buf->reserved;
+			mtkbuf->general_user_fd = (int)gen_fd;
 		mtk_v4l2_debug(1, "[%d] id=%d FB (%d) vb=%p, general_buf_fd=%d, mtkbuf->general_buf_fd = %d",
 				ctx->id, buf->index,
 				buf->length, mtkbuf,
-				buf->reserved, mtkbuf->general_user_fd);
+				gen_fd, mtkbuf->general_user_fd);
 	}
 
 	if (buf->flags & V4L2_BUF_FLAG_NO_CACHE_CLEAN) {
@@ -1289,10 +1300,19 @@ static int vidioc_vdec_dqbuf(struct file *file, void *priv,
 			buf->flags |= V4L2_BUF_FLAG_CROP_CHANGED;
 		if (mtkbuf->flags & REF_FREED)
 			buf->flags |= V4L2_BUF_FLAG_REF_FREED;
-		if (mtkbuf->general_user_fd < 0)
-			buf->reserved = 0xFFFFFFFF;
-		else
-			buf->reserved = mtkbuf->general_user_fd;
+		__u32 gen_fd = (mtkbuf->general_user_fd < 0) ?
+			0xFFFFFFFF : (__u32)mtkbuf->general_user_fd;
+
+		if (ctx->legacy_userspace) {
+			/*
+			 * legacy (OMX) userspace reads the general fd from
+			 * reserved2 and errormap from reserved; keep both.
+			 */
+			buf->reserved2 = gen_fd;
+			buf->reserved = ctx->errormap_info[buf->index % VB2_MAX_FRAME];
+		} else {
+			buf->reserved = gen_fd;
+		}
 		mtk_v4l2_debug(2,
 			"dqbuf mtkbuf->general_buf_fd = %d",
 			mtkbuf->general_user_fd);
