@@ -4004,6 +4004,14 @@ void qmInsertReorderPkt(IN struct ADAPTER *prAdapter,
 	}
 	/* Case 3: Fall behind */
 	else {
+		if (prSwRfb->prRxStatusGroup4 && prSwRfb->ucPayloadFormat == 0 &&
+		    (HAL_RX_STATUS_GET_FRAME_CTL_FIELD(prSwRfb->prRxStatusGroup4) & 0x0800) &&
+		    ((u4WinStart + MAX_SEQ_NO_COUNT - u4SeqNo) % MAX_SEQ_NO_COUNT) <= 64) {
+			prSwRfb->eDst = RX_PKT_DESTINATION_NULL;
+			qmPopOutReorderPkt(prAdapter, prSwRfb, prReturnedQue,
+				RX_DATA_REORDER_BEHIND_COUNT);
+			return;
+		}
 #if CFG_SUPPORT_LOWLATENCY_MODE || CFG_SUPPORT_OSHARE
 		if (qmIsNoDropPacket(prAdapter, prSwRfb) ||
 			prReorderQueParm->fgNoDrop) {
