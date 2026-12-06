@@ -21,6 +21,7 @@
 #include <linux/platform_device.h>
 #include <linux/pm.h>
 #include <linux/workqueue.h>
+#include <linux/string.h>
 
 #include "../inc/mt6360_pmu.h"
 #include "../inc/mt6360_pmu_rgbled.h"
@@ -925,6 +926,12 @@ static inline void mt6360_led_enable_dwork(struct led_classdev *led)
 	schedule_delayed_work(&rgbled_info->dwork, msecs_to_jiffies(100));
 }
 
+static bool mt6360_led_mode_trigger(struct led_classdev *led)
+{
+	return led->trigger && (!strcmp(led->trigger->name, "breath_mode") ||
+		!strcmp(led->trigger->name, "pwm_mode"));
+}
+
 static void mt6360_led_bright_set(
 	struct led_classdev *led, enum led_brightness bright)
 {
@@ -977,7 +984,9 @@ static void mt6360_led_bright_set(
 		if (ret < 0)
 			dev_err(led->dev, "update enable bit fail\n");
 	} else {
-		if (!led->blink_delay_on || !led->blink_delay_off)
+		/* the lights HAL selects breath/pwm_mode before brightness: keep it */
+		if ((!led->blink_delay_on || !led->blink_delay_off) &&
+		    !mt6360_led_mode_trigger(led))
 			mt6360_rgbled_change_mode(led, MT_LED_CC_MODE);
 		mt6360_led_enable_dwork(led);
 	}
