@@ -765,8 +765,9 @@ void charger_manager_set_prop_system_temp_level(int temp_level)
 	if (temp_level < 0)
 		temp_level = 0;
 
-	if (temp_level > pinfo->system_temp_level_max)
-		pinfo->system_temp_level = pinfo->system_temp_level_max;
+	/* _max is the table length, but the battery cooling device also accepts it as a level */
+	if (temp_level >= pinfo->system_temp_level_max)
+		pinfo->system_temp_level = pinfo->system_temp_level_max - 1;
 	else
 		pinfo->system_temp_level = temp_level;
 
