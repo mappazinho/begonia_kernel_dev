@@ -476,6 +476,16 @@ void battery_update_psd(struct battery_data *bat_data)
 	bat_data->BAT_batt_temp = battery_get_bat_temperature();
 }
 
+/* GM3 capacity in uAh (algo_qmax 0.1 mAh x aging_factor 0.01%), 4500 mAh until it is known */
+static int battery_full_uah(void)
+{
+	s64 uah = (s64)gm.algo_qmax * gm.aging_factor / 100;
+
+	if (uah < 1000000 || uah > 6000000)
+		return 4500000;
+	return (int)uah;
+}
+
 static int battery_get_property(struct power_supply *psy,
 	enum power_supply_property psp,
 	union power_supply_propval *val)
@@ -527,9 +537,9 @@ static int battery_get_property(struct power_supply *psy,
 		val->intval = gm.algo_qmax * gm.aging_factor / 100;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		val->intval = gm.ui_soc *
-			fg_table_cust_data.fg_profile[gm.battery_id].q_max
-			* 1000 / 100;
+		/* q_max is MTK's 2946 mAh default here; scale CHARGE_FULL instead */
+		val->intval = (int)div_s64((s64)battery_full_uah() *
+				clamp(gm.ui_soc, 0, 100), 100);
 		break;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		val->intval = data->BAT_batt_vol * 1000;
