@@ -18,7 +18,11 @@ h1 { font-size:22px; margin:4px 0 2px; }
 .na { color:var(--warn); font-size:13px; margin-top:6px; display:none; }
 .off .na { display:block; }
 .off .ctl { opacity:.4; pointer-events:none; }
-input[type=checkbox] { width:44px; height:24px; accent-color:var(--acc); }
+input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:0 0 48px; width:48px; height:28px; margin:0; border-radius:14px; background:var(--mut); position:relative; transition:background .2s; }
+input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .2s; }
+input[type=checkbox]:checked { background:var(--acc); }
+input[type=checkbox]:checked::after { left:23px; }
+.row > div { min-width:0; }
 select, input[type=number] { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--mut); border-radius:8px; padding:6px 8px; }
 input[type=number] { width:80px; }
 .grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:10px; }
