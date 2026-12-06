@@ -127,9 +127,10 @@ config MTK_QOS_V2
 	  If unsure, say N.
 
 config BEGONIA_GPU_OC
-	bool "begonia: GPU overclock on at boot"
+	bool "begonia: GPU overclock (850 MHz) on at boot"
 	default n
 	help
-	  The MT6785T (Helio G90T) segment always has GPU OPP 12 (850 MHz) in its
-	  table, capped at OPP 15 (806 MHz) unless poxa.gpu_oc is set (cmdline or
-	  /sys/module/poxa/parameters/gpu_oc). This only sets the boot default.
+	  The MT6785T (Helio G90T) segment uses the whole GPU table up to OPP 0
+	  (900 MHz, the G95 top) and caps it by poxa.gpu_oc: 0 = OPP 15 (806 MHz,
+	  stock), 1 = OPP 12 (850 MHz), 2 = OPP 0 (900 MHz). Set it on the cmdline
+	  or in /sys/module/poxa/parameters/gpu_oc. This only makes 1 the boot default.

@@ -260,19 +260,24 @@ static unsigned int g_limited_idx_array[NUMBER_OF_LIMITED_IDX] = { 0 };
 static bool g_limited_ignore_array[NUMBER_OF_LIMITED_IDX] = { false };
 static void __iomem *g_apmixed_base;
 
-/* begonia: runtime GPU overclock switch, /sys/module/poxa/parameters/gpu_oc */
-static bool g_gpu_oc = IS_ENABLED(CONFIG_BEGONIA_GPU_OC);
+/* begonia: GPU overclock level, /sys/module/poxa/parameters/gpu_oc: 0 = 806, 1 = 850, 2 = 900 MHz */
+static int g_gpu_oc = IS_ENABLED(CONFIG_BEGONIA_GPU_OC);
 static bool g_oc_ready;
-#define BEGONIA_STOCK_MAX_IDX	15	/* 806 MHz, stock G90T top */
+static const unsigned int begonia_oc_idx[] = { 15, 12, 0 };	/* 806 stock, 850, 900 (G95 top) */
+
+static unsigned int __mt_gpufreq_oc_cap(void)
+{
+	if (g_segment_id != MT6785T_SEGMENT)
+		return g_segment_max_opp_idx;
+	return begonia_oc_idx[clamp(g_gpu_oc, 0, 2)];
+}
 
 static void __mt_gpufreq_update_max_limited_idx(void);
 
 static void __mt_gpufreq_apply_oc(void)
 {
-	unsigned int cap = g_segment_max_opp_idx;
+	unsigned int cap = __mt_gpufreq_oc_cap();
 
-	if (g_segment_id == MT6785T_SEGMENT && !g_gpu_oc)
-		cap = BEGONIA_STOCK_MAX_IDX;
 	mutex_lock(&mt_gpufreq_power_lock);
 	g_limited_idx_array[IDX_BEGONIA_OC_LIMITED] = cap;
 	__mt_gpufreq_update_max_limited_idx();
@@ -285,16 +290,26 @@ static void __mt_gpufreq_apply_oc(void)
 
 static int gpu_oc_set(const char *val, const struct kernel_param *kp)
 {
-	int ret = param_set_bool(val, kp);
+	int lvl;
+	bool on;
 
-	if (!ret && g_oc_ready)
+	/* y/n from older managers and cmdlines mean 850 / stock */
+	if (kstrtoint(val, 0, &lvl)) {
+		if (strtobool(val, &on))
+			return -EINVAL;
+		lvl = on;
+	}
+	if (lvl < 0 || lvl > 2)
+		return -EINVAL;
+	g_gpu_oc = lvl;
+	if (g_oc_ready)
 		__mt_gpufreq_apply_oc();
-	return ret;
+	return 0;
 }
 
 static const struct kernel_param_ops gpu_oc_ops = {
 	.set = gpu_oc_set,
-	.get = param_get_bool,
+	.get = param_get_int,
 };
 #undef MODULE_PARAM_PREFIX
 #define MODULE_PARAM_PREFIX "poxa."
@@ -3080,7 +3095,7 @@ static void __mt_gpufreq_setup_opp_table(
 	if (g_segment_id == MT6785U_SEGMENT)
 		g_segment_max_opp_idx = 0;
 	else if (g_segment_id == MT6785T_SEGMENT)
-		g_segment_max_opp_idx = 12;	/* begonia: 850 MHz, capped at 806 unless poxa.gpu_oc */
+		g_segment_max_opp_idx = 0;	/* begonia: up to 900 MHz, capped by poxa.gpu_oc */
 	else if (g_segment_id == MT6785_SEGMENT)
 		g_segment_max_opp_idx = 21;
 	else if (g_segment_id == MT6783_SEGMENT)
@@ -3091,7 +3106,7 @@ static void __mt_gpufreq_setup_opp_table(
 	g_segment_min_opp_idx = NUM_OF_OPP_IDX - 1;
 
 	g_max_opp_idx_num = num;
-	g_max_limited_idx = g_segment_max_opp_idx;
+	g_max_limited_idx = __mt_gpufreq_oc_cap();
 	g_DVFS_off_by_ptpod_idx = g_segment_max_opp_idx;
 
 	g_ptpod_opp_idx_table = g_ptpod_opp_idx_table_segment;
