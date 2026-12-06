@@ -260,6 +260,46 @@ static unsigned int g_limited_idx_array[NUMBER_OF_LIMITED_IDX] = { 0 };
 static bool g_limited_ignore_array[NUMBER_OF_LIMITED_IDX] = { false };
 static void __iomem *g_apmixed_base;
 
+/* begonia: runtime GPU overclock switch, /sys/module/poxa/parameters/gpu_oc */
+static bool g_gpu_oc = IS_ENABLED(CONFIG_BEGONIA_GPU_OC);
+static bool g_oc_ready;
+#define BEGONIA_STOCK_MAX_IDX	15	/* 806 MHz, stock G90T top */
+
+static void __mt_gpufreq_update_max_limited_idx(void);
+
+static void __mt_gpufreq_apply_oc(void)
+{
+	unsigned int cap = g_segment_max_opp_idx;
+
+	if (g_segment_id == MT6785T_SEGMENT && !g_gpu_oc)
+		cap = BEGONIA_STOCK_MAX_IDX;
+	mutex_lock(&mt_gpufreq_power_lock);
+	g_limited_idx_array[IDX_BEGONIA_OC_LIMITED] = cap;
+	__mt_gpufreq_update_max_limited_idx();
+	if (g_cur_opp_idx < g_max_limited_idx)
+		mt_gpufreq_target(g_max_limited_idx, true);
+	mutex_unlock(&mt_gpufreq_power_lock);
+	gpufreq_pr_info("@%s: gpu_oc=%d max %u KHz\n", __func__, g_gpu_oc,
+			g_opp_table[g_max_limited_idx].gpufreq_khz);
+}
+
+static int gpu_oc_set(const char *val, const struct kernel_param *kp)
+{
+	int ret = param_set_bool(val, kp);
+
+	if (!ret && g_oc_ready)
+		__mt_gpufreq_apply_oc();
+	return ret;
+}
+
+static const struct kernel_param_ops gpu_oc_ops = {
+	.set = gpu_oc_set,
+	.get = param_get_bool,
+};
+#undef MODULE_PARAM_PREFIX
+#define MODULE_PARAM_PREFIX "poxa."
+module_param_cb(gpu_oc, &gpu_oc_ops, &g_gpu_oc, 0644);
+
 #include "ged_log.h"
 #include "ged_base.h"
 
@@ -3040,11 +3080,7 @@ static void __mt_gpufreq_setup_opp_table(
 	if (g_segment_id == MT6785U_SEGMENT)
 		g_segment_max_opp_idx = 0;
 	else if (g_segment_id == MT6785T_SEGMENT)
-#ifdef CONFIG_BEGONIA_GPU_OC
-		g_segment_max_opp_idx = 12;	/* begonia: 850 MHz GPU overclock (personal builds) */
-#else
-		g_segment_max_opp_idx = 15;	/* stock G90T: 806 MHz */
-#endif
+		g_segment_max_opp_idx = 12;	/* begonia: 850 MHz, capped at 806 unless poxa.gpu_oc */
 	else if (g_segment_id == MT6785_SEGMENT)
 		g_segment_max_opp_idx = 21;
 	else if (g_segment_id == MT6783_SEGMENT)
@@ -3457,6 +3493,9 @@ static void __mt_gpufreq_init_others(void)
 
 	for (i = 0; i < NUMBER_OF_LIMITED_IDX; i++)
 		g_limited_idx_array[i] = g_segment_max_opp_idx;
+
+	g_oc_ready = true;
+	__mt_gpufreq_apply_oc();
 }
 
 /*
