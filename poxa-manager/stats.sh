@@ -15,4 +15,5 @@ B=/sys/class/power_supply/battery
 for f in capacity status temp current_now voltage_now charge_full charge_full_design cycle_count health; do
 	[ -r $B/$f ] && echo "bat_$f $(cat $B/$f)"
 done
+t=$(stat -c %Y $D/oc_trial 2>/dev/null) && [ $(($(date +%s) - t)) -ge 120 ] && rm -f $D/oc_trial
 echo "uptime $(cut -d' ' -f1 /proc/uptime)"

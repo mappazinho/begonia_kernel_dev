@@ -131,7 +131,7 @@ jobs:
         import os
         want = '-PoxaSuzaku' + os.environ['TAG']
         assert ver.split()[2].endswith(want), ver
-        for p in (b'poxa.gpu_oc', b'poxa.ps_mode'):
+        for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext'):
             assert p in img, 'runtime switch %s missing' % p.decode()
         if os.environ['KSU'] == 'true':
             assert b'v4.2.0-rc1-023987f9@ReSukiSU' in img, 'not ReSukiSU v4.2.0-rc1 + su-compat fix'
@@ -189,7 +189,7 @@ jobs:
       run: |
         V=$(sed -n 's/^version=//p' poxa-manager/module.prop)
         Z=PoxaSuzaku-Manager-$V-$(date -u +%Y%m%d)-${GITHUB_SHA::8}
-        if grep -rl $'\r' poxa-manager; then echo '::error::CRLF in the module'; exit 1; fi
+        if grep -rlI $'\r' poxa-manager; then echo '::error::CRLF in the module'; exit 1; fi
         for f in poxa-manager/*.sh; do sh -n "$f"; done
         sed -i "s/^builddate=.*/builddate=$(date -u '+%-d %b %Y')/" poxa-manager/module.prop
         (cd poxa-manager && zip -qr9 ../$Z.zip .)

@@ -6,121 +6,234 @@
 <title>PoxaSuzaku Manager</title>
 <style>
 :root {
-  --bg:#0b0a1f; --bg2:#13112e; --line:#2a2650; --fg:#f2f0ff; --mut:#8d89b3;
-  --fire:#ff5a2e; --amber:#ffb23e; --mint:#19e3a6; --sky:#5ab8ff; --warn:#ff4d6d;
+  --bg:#0b0a1f; --bg2:#141230; --card:rgba(24,21,54,.78); --fg:#f2f0ff; --mut:#8d89b3; --soft:#b3afd6;
+  --fire:#ff5a2e; --amber:#ffb23e; --gold:#e8b450; --mint:#19e3a6; --sky:#5ab8ff; --warn:#ff4d6d;
   --mono: ui-monospace, "Kode Mono", "JetBrains Mono", "Roboto Mono", "Droid Sans Mono", monospace;
+  --lift: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -18px rgba(0,0,0,.75), 0 2px 10px rgba(0,0,0,.25);
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { margin:0; background:var(--bg); color:var(--fg); }
 body {
   font:14px/1.5 var(--mono);
-  padding:calc(18px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));
   background-image:
-    radial-gradient(600px 300px at 110% -10%, rgba(255,90,46,.22), transparent 70%),
+    radial-gradient(600px 300px at 110% -10%, rgba(120,100,255,.16), transparent 70%),
     linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
   background-size:auto, 24px 24px, 24px 24px;
   background-attachment:fixed;
 }
-header { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
-.logo { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:18px;
-  background:linear-gradient(135deg, var(--fire), var(--amber)); color:#1a0b05; }
-header .t1 { font-weight:800; font-size:17px; letter-spacing:.04em; }
-header .t2 { color:var(--mut); font-size:12px; }
+
+/* brand pill, rebuilt from the PoxaSuzaku banner */
+.brand { --s:13px; font-size:var(--s); display:inline-flex; align-items:center; gap:.7em; padding:.35em 1.4em .35em .6em;
+  border-radius:99em; background:linear-gradient(180deg, #1c1b21, #111015); border:.14em solid var(--gold);
+  box-shadow:0 0 1.1em rgba(255,110,40,.35), 0 0 .25em rgba(255,190,90,.5), inset 0 0 .8em rgba(0,0,0,.6);
+  font-family:"Exo 2", Roboto, "Google Sans", sans-serif; font-style:italic; font-weight:900; line-height:1; }
+.brand img { height:3.6em; width:auto; display:block; margin:-.2em 0; }
+.brand .sep { width:.1em; align-self:stretch; margin:.5em 0; background:linear-gradient(transparent, var(--gold), transparent); }
+.brand .w { display:grid; gap:.18em; }
+.brand .name { font-size:1.6em; letter-spacing:-.01em; }
+.brand .poxa { background:linear-gradient(90deg, #39e05a 0%, #b5d23b 22%, #ff9a3c 50%, #f4aaa0 92%); }
+.brand .suz { background:linear-gradient(90deg, #ff3b2f, #ff5b4a 60%, #ff8f83); }
+.brand .poxa, .brand .suz { -webkit-background-clip:text; background-clip:text; color:transparent; padding-right:.06em; }
+.brand .l2 { display:flex; align-items:center; gap:.6em; }
+.brand .kern { font-size:1.6em; color:#ff3d31; }
+.brand .and { font-size:.78em; font-style:normal; font-weight:700; color:#f7e6c4; padding:.35em .75em; border-radius:99em; border:.12em solid var(--gold); background:#19181d; white-space:nowrap; }
+header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+
 .tab { display:none; animation:in .25s ease; }
 .tab.on { display:block; }
 @keyframes in { from { transform:translateY(8px); } to { transform:none; } }
-.kicker { color:var(--mut); font-size:11px; letter-spacing:.18em; text-transform:uppercase; margin:6px 2px 8px; }
-h2 { font-size:30px; line-height:1.1; margin:0 2px 16px; font-weight:800; letter-spacing:-.01em; }
-h2 span { background:linear-gradient(90deg, var(--fire), var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.card { background:rgba(19,17,46,.85); border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:12px; position:relative; overflow:hidden; }
+.head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 2px 14px; }
+h2 { font-size:24px; line-height:1.15; margin:4px 2px 14px; font-weight:800; letter-spacing:-.01em; }
+.head h2 { margin:0; }
+h2 span { color:var(--mut); }
+.card { background:var(--card); border-radius:20px; padding:16px; margin-bottom:14px; position:relative; overflow:hidden;
+  box-shadow:var(--lift); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 .lbl { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut); display:flex; justify-content:space-between; align-items:center; }
 .big { font-size:34px; font-weight:800; line-height:1.1; margin-top:6px; }
 .big small { font-size:14px; color:var(--mut); font-weight:400; margin-left:4px; }
-.pill { font-size:11px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); color:var(--mut); letter-spacing:.06em; }
-.pill.hot { background:var(--fire); border-color:var(--fire); color:#1a0b05; font-weight:700; }
-.pill.ok { background:var(--mint); border-color:var(--mint); color:#04231a; font-weight:700; }
-canvas { display:block; width:100%; height:84px; margin-top:10px; }
-.kv { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:12px; }
-.kv div { border-top:1px dashed var(--line); padding-top:8px; }
-.kv b { display:block; font-size:16px; }
+.pill { font-size:11px; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--soft); letter-spacing:.06em; }
+.pill.hot { background:var(--fire); color:#1a0b05; font-weight:700; box-shadow:0 0 14px rgba(255,90,46,.45); }
+.pill.ok { background:var(--mint); color:#04231a; font-weight:700; }
+.pill.bad { background:rgba(255,178,62,.14); color:var(--amber); }
+canvas { display:block; width:100%; height:96px; margin-top:12px; }
+.xax { display:flex; justify-content:space-between; font-size:10px; color:var(--mut); margin:4px 0 0 50px; letter-spacing:.04em; }
+.kv { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; margin-top:14px; }
+.kv div { background:rgba(255,255,255,.035); border-radius:12px; padding:8px 10px; min-width:0; }
+.kv .w2 { grid-column:1 / -1; }
+.kv b { display:block; font-size:16px; overflow-wrap:anywhere; }
 .kv span { color:var(--mut); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
 .bars { margin-top:12px; display:grid; gap:8px; }
 .bar { display:grid; grid-template-columns:86px 1fr 74px; gap:10px; align-items:center; font-size:12px; }
-.bar i { height:8px; border-radius:4px; background:var(--line); position:relative; overflow:hidden; }
-.bar i::after { content:""; position:absolute; inset:0; width:var(--w,0%); border-radius:4px; background:linear-gradient(90deg, var(--fire), var(--amber)); transition:width .4s; }
+.bar i { height:8px; border-radius:4px; background:rgba(255,255,255,.07); position:relative; overflow:hidden; }
+.bar i::after { content:""; position:absolute; inset:0; width:var(--w,0%); border-radius:4px; background:var(--sky); transition:width .4s; }
 .bar em { font-style:normal; text-align:right; color:var(--mut); }
-.batt { height:14px; border-radius:7px; background:var(--line); margin-top:12px; overflow:hidden; }
+.batt { height:14px; border-radius:7px; background:rgba(255,255,255,.07); margin-top:12px; overflow:hidden; }
 .batt i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--mint), #7cf5d0); transition:width .5s; }
-.row { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
-.row > div { min-width:0; }
+
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.row .grow { flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
 .st { font-weight:700; font-size:15px; }
-.d { color:var(--mut); font-size:12px; margin-top:4px; }
-.na { color:var(--warn); font-size:12px; margin-top:8px; display:none; }
+.d { color:var(--mut); font-size:12px; margin-top:6px; }
+.na { color:var(--mut); font-size:12px; margin-top:8px; display:none; }
 .off .na { display:block; }
 .off .ctl { opacity:.35; pointer-events:none; }
-input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:0 0 52px; width:52px; height:30px; margin:2px 0 0; border-radius:15px;
-  background:var(--line); position:relative; transition:background .2s; border:1px solid #3a3570; }
-input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--mut); transition:left .2s, background .2s; }
-input[type=checkbox]:checked { background:linear-gradient(90deg, var(--fire), var(--amber)); border-color:transparent; }
-input[type=checkbox]:checked::after { left:25px; background:#fff; }
-.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:4px; }
-.seg button { font:inherit; font-size:12px; color:var(--mut); background:none; border:0; border-radius:10px; padding:9px 4px; }
+.info { flex:0 0 auto; width:44px; height:44px; margin:-10px -8px; border:0; background:none; color:var(--mut); display:grid; place-items:center; border-radius:50%; }
+.info svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+.info[aria-expanded=true] { color:var(--fg); }
+.lvl { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+.lvl button { font:inherit; position:relative; min-height:64px; padding:10px 6px; border:0; border-radius:99px; color:var(--fg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  background:rgba(0,0,0,.28); transition:background .25s, color .25s; }
+.lvl b { font-size:16px; line-height:1; }
+.lvl small { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
+.lvl button.on { background:var(--fg); color:var(--bg); }
+.lvl button.on small { color:inherit; opacity:.7; }
+.lvl .warn { font-size:9px; font-weight:800; letter-spacing:.14em; color:#ff8a5c; }
+.lvl button.on .warn { color:#c0101b; opacity:1; }
+#c_gpu_oc::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .45s, background .45s; }
+#c_gpu_oc > * { position:relative; }
+#c_gpu_oc.oc1::before { opacity:1; background:linear-gradient(160deg, rgba(226,85,42,.10), rgba(184,54,31,.34)); }
+#c_gpu_oc.oc2::before { opacity:1; background:linear-gradient(160deg, rgba(255,59,31,.28), rgba(200,10,25,.72)); }
+#c_gpu_oc.oc2 { box-shadow:var(--lift), 0 0 30px -6px rgba(255,30,30,.45); }
+.lvl button:disabled { opacity:.25; }
+.unstable { margin-top:12px; padding:10px 12px; border-radius:12px; font-size:12px; color:#ffd7d2;
+  background:rgba(224,20,31,.16); box-shadow:inset 0 0 0 1px rgba(255,59,31,.55); }
+.unstable b { color:#fff3a8; letter-spacing:.1em; }
+input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:0 0 52px; width:52px; height:30px; margin:0; border-radius:15px;
+  background:rgba(255,255,255,.1); position:relative; transition:background .2s; border:0; }
+input[type=checkbox]::after { content:""; position:absolute; top:4px; left:4px; width:22px; height:22px; border-radius:50%; background:var(--soft); transition:left .2s, background .2s; }
+input[type=checkbox]:checked { background:var(--mint); }
+input[type=checkbox]:checked::after { left:26px; background:#fff; }
+input:disabled, button:disabled { opacity:.5; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; background:rgba(0,0,0,.28); border-radius:14px; padding:4px; }
+.seg button { font:inherit; font-size:13px; color:var(--mut); background:none; border:0; border-radius:10px; padding:8px 4px; min-height:44px; }
+.seg.two { grid-template-columns:1fr 1fr; }
 .seg button.on { background:var(--fg); color:var(--bg); font-weight:700; }
-.grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:12px; font-size:13px; }
+.grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:14px; font-size:13px; }
 .hide { display:none !important; }
-input[type=number] { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:7px 10px; width:90px; text-align:right; }
-.btn { font:inherit; font-weight:700; letter-spacing:.06em; border:0; border-radius:99px; padding:14px; width:100%; color:#1a0b05;
-  background:linear-gradient(90deg, var(--fire), var(--amber)); box-shadow:0 8px 24px rgba(255,90,46,.25); }
+input[type=number] { font:inherit; color:var(--fg); background:rgba(0,0,0,.3); border:0; border-radius:10px; padding:8px 10px; width:96px; min-height:44px; font-size:16px; text-align:right;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
+input[aria-invalid=true] { box-shadow:inset 0 0 0 1.5px var(--warn); }
+.err { color:var(--warn); font-size:12px; margin-top:10px; }
+.err:empty { display:none; }
+.btn { font:inherit; font-weight:700; letter-spacing:.06em; border:0; border-radius:99px; padding:14px; width:100%; color:var(--bg); background:var(--fg); min-height:44px; }
+#oc_yes { background:linear-gradient(90deg, var(--fire), var(--amber)); color:#1a0b05; }
+.ghost { font:inherit; font-size:13px; color:var(--soft); background:rgba(255,255,255,.06); border:0; border-radius:99px; padding:10px 18px; min-height:44px; }
 #msg { text-align:center; color:var(--mut); font-size:12px; min-height:18px; margin-top:10px; }
-#failsafe { border-color:var(--warn); }
-#failsafe .btn { background:none; box-shadow:none; color:var(--warn); border:1px solid var(--warn); padding:8px; margin-top:10px; }
-.hero { text-align:center; padding:26px 8px 8px; }
-.hero .mark { font-size:44px; font-weight:800; letter-spacing:.02em; line-height:1; }
-.hero .mark span { display:block; background:linear-gradient(90deg, var(--fire), var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.hero p { color:var(--mut); margin:14px 0 0; }
-.cursor::after { content:"_"; animation:blink 1s steps(1) infinite; color:var(--mint); }
-@keyframes blink { 50% { opacity:0; } }
-.credits h3 { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--mut); margin:14px 0 6px; font-weight:400; }
+#msg.bad { color:var(--warn); }
+.alert { box-shadow:var(--lift), inset 0 0 0 1px rgba(255,77,109,.55); }
+.alert .ghost { color:var(--warn); margin-top:10px; }
+.confirm.hot { background:rgba(224,20,31,.14); box-shadow:inset 0 0 0 1px rgba(255,59,31,.7); }
+.confirm { margin-top:14px; padding:14px; border-radius:14px; background:rgba(255,90,46,.08); box-shadow:inset 0 0 0 1px rgba(255,90,46,.5); }
+.acts { display:flex; gap:10px; margin-top:12px; }
+.acts button { flex:1; }
+.acts .btn { width:auto; padding:10px; }
+.trial { margin-top:12px; font-size:12px; color:var(--amber); }
+.trial.done { color:var(--mint); }
+
+/* fixed thresholds: one track, two thumbs */
+.dual { position:relative; height:44px; margin-top:16px; }
+.dual .track { position:absolute; left:11px; right:11px; top:19px; height:6px; border-radius:3px; background:rgba(255,255,255,.1); }
+.dual .fill { position:absolute; top:0; bottom:0; border-radius:3px; background:var(--sky); }
+.dual input { position:absolute; inset:0; width:100%; margin:0; background:none; pointer-events:none; -webkit-appearance:none; appearance:none; height:44px; }
+.dual input::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; width:22px; height:22px; border-radius:50%; background:#fff; border:0; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+.dual input::-moz-range-thumb { pointer-events:auto; width:22px; height:22px; border-radius:50%; background:#fff; border:0; }
+.dual input::-webkit-slider-runnable-track { background:none; }
+.mark { position:absolute; top:-7px; width:3px; height:20px; margin-left:-1.5px; border-radius:2px; background:var(--amber); box-shadow:0 0 8px var(--amber); }
+.dualv { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin-top:2px; }
+.dualv b { color:var(--fg); }
+.sub { margin-top:16px; padding-top:14px; box-shadow:0 -1px 0 rgba(255,255,255,.06); }
+.sub .row b { text-align:right; }
+.test { margin-top:12px; padding:14px; border-radius:14px; background:rgba(0,0,0,.25); }
+.test .big { margin:0; font-size:28px; }
+.meter { position:relative; height:8px; border-radius:4px; background:rgba(255,255,255,.08); margin-top:12px; }
+.meter i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:var(--sky); transition:width .2s; }
+.meter .t { position:absolute; top:-4px; width:2px; height:16px; background:var(--soft); }
+.meter .t.n { background:var(--amber); }
+.state { font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--soft); }
+.state.near { background:var(--amber); color:#241400; }
+
+.savebar { position:fixed; left:16px; right:16px; bottom:max(84px, calc(76px + env(safe-area-inset-bottom))); z-index:8; display:flex; align-items:center; gap:10px;
+  padding:8px 8px 8px 16px; border-radius:18px; background:rgba(28,25,62,.94); box-shadow:0 14px 34px rgba(0,0,0,.55);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.savebar span { flex:1; font-size:12px; color:var(--fg); }
+.savebar .btn { width:auto; padding:10px 18px; }
+
+.hero { display:flex; justify-content:center; padding:22px 0 18px; }
+.hero .brand { --s:15px; }
+.credits h3 { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--mut); margin:16px 0 4px; font-weight:400; }
 .credits h3:first-child { margin-top:0; }
-.credit { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); }
-.credit:last-child { border-bottom:0; }
-.credit b { font-weight:700; }
+.credit { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; }
+.credit + .credit { box-shadow:0 -1px 0 rgba(255,255,255,.05); }
+.credit a, .credit b { font-weight:700; color:var(--fg); }
+.credit a { text-decoration:underline; text-decoration-color:rgba(90,184,255,.6); text-underline-offset:4px; display:inline-flex; align-items:center; gap:6px; min-height:44px; }
+.credit a svg { width:13px; height:13px; stroke:var(--sky); fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .credit span { color:var(--mut); text-align:right; }
-nav { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:9;
-  display:flex; gap:4px; padding:6px; border-radius:99px; background:rgba(19,17,46,.82); border:1px solid var(--line);
-  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 12px 36px rgba(0,0,0,.45); }
-nav button { font:inherit; font-size:12px; letter-spacing:.06em; color:var(--mut); background:none; border:0; border-radius:99px;
+
+nav { position:fixed; left:50%; transform:translateX(-50%); bottom:max(18px, calc(10px + env(safe-area-inset-bottom))); z-index:9;
+  display:flex; gap:4px; padding:6px; border-radius:99px; background:rgba(24,21,54,.8);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 14px 36px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05) inset; }
+nav button { font:inherit; font-size:12px; letter-spacing:.06em; color:var(--soft); min-height:48px; background:none; border:0; border-radius:99px;
   padding:10px 16px; display:flex; align-items:center; gap:7px; transition:background .2s, color .2s; }
 nav button svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-nav button.on { background:linear-gradient(90deg, var(--fire), var(--amber)); color:#1a0b05; font-weight:700; }
+nav button.on { background:var(--fg); color:var(--bg); font-weight:700; }
+label { cursor:pointer; }
+:focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
+::selection { background:rgba(90,184,255,.35); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">P</div>
-  <div><div class="t1">POXASUZAKU</div><div class="t2" id="kver">kernel manager</div></div>
-</header>
+<template id="brand_t">
+  <div class="brand" role="img" aria-label="PoxaSuzaku kernel, Android 11 to 17">
+    <img src="phoenix.png" alt="">
+    <i class="sep"></i>
+    <div class="w">
+      <b class="name"><span class="poxa">Poxa</span><span class="suz">Suzaku</span></b>
+      <div class="l2"><b class="kern">kernel</b><span class="and">Android 11 ~ 17</span></div>
+    </div>
+  </div>
+</template>
+
+<header id="top"></header>
+
+<div class="card alert hide" id="rootfail" role="alert">
+  <div class="st">Can't reach the kernel</div>
+  <div class="d">Commands as root didn't run. Check that the manager has root access and the PoxaSuzaku module is enabled, then try again.</div>
+  <div class="d" id="rootwhy"></div>
+  <button class="ghost" id="retry">Try again</button>
+</div>
+
+<div class="card alert hide" id="failsafe" role="alert">
+  <div class="st">Failsafe tripped</div>
+  <div class="d" id="fstext"></div>
+  <button class="ghost" id="fsok">Dismiss</button>
+</div>
 
 <!-- STATS -->
 <section class="tab on" id="t_stats">
-  <div class="kicker">Live, every second</div>
-  <h2>Device <span>stats.</span></h2>
+  <div class="head"><h2>Device <span>stats.</span></h2><span class="pill" id="live" aria-live="polite">Live</span></div>
 
   <div class="card">
     <div class="lbl">CPU <span class="pill" id="cpu_temp">-- °C</span></div>
     <div class="big" id="cpu_use">--<small>% load</small></div>
-    <canvas id="g_cpu"></canvas>
+    <canvas id="g_cpu" aria-hidden="true"></canvas>
+    <div class="xax" aria-hidden="true"><span>−60 s</span><span>now</span></div>
     <div class="bars" id="clusters"></div>
   </div>
 
   <div class="card">
     <div class="lbl">GPU <span class="pill" id="gpu_oc_pill">806 MHz max</span></div>
     <div class="big" id="gpu_freq">--<small>MHz</small></div>
-    <canvas id="g_gpu"></canvas>
+    <canvas id="g_gpu" aria-hidden="true"></canvas>
+    <div class="xax" aria-hidden="true"><span>−60 s</span><span>now</span></div>
     <div class="kv">
       <div><span>Load</span><b id="gpu_load">--</b></div>
-      <div><span>Mali-G76 MC4</span><b>Helio G90T</b></div>
+      <div><span>Ceiling</span><b id="gpu_max">--</b></div>
     </div>
   </div>
 
@@ -128,7 +241,8 @@ nav button.on { background:linear-gradient(90deg, var(--fire), var(--amber)); co
     <div class="lbl">Battery <span class="pill" id="bat_status">--</span></div>
     <div class="big" id="bat_cap">--<small>%</small></div>
     <div class="batt"><i id="bat_bar"></i></div>
-    <canvas id="g_bat"></canvas>
+    <canvas id="g_bat" aria-hidden="true"></canvas>
+    <div class="xax" aria-hidden="true"><span>−60 s</span><span>now</span></div>
     <div class="kv">
       <div><span>Current</span><b id="bat_cur">--</b></div>
       <div><span>Temperature</span><b id="bat_temp">--</b></div>
@@ -142,74 +256,118 @@ nav button.on { background:linear-gradient(90deg, var(--fire), var(--amber)); co
 
 <!-- SETTINGS -->
 <section class="tab" id="t_settings">
-  <div class="kicker">Kernel switches</div>
   <h2>Tune it <span>your way.</span></h2>
 
-  <div class="card hide" id="failsafe">
-    <div class="st">Failsafe tripped</div>
-    <div class="d" id="fstext"></div>
-    <button class="btn" id="fsok">Dismiss</button>
+  <div class="card" id="c_gpu_oc">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="oc_t">GPU overclock</span>
+          <button class="info" id="oc_i" aria-label="About the GPU overclock" aria-expanded="false" aria-controls="oc_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d hide" id="oc_d">Raises the GPU's top speed. Stock G90T tops out at 806 MHz; 850 MHz works on most chips; 900 MHz is the Helio G95's top step and many G90T chips can't hold it. If the phone restarts within 2 minutes of raising it, it goes back to stock at the next boot.</div>
+      <div class="lvl" id="oc_lvl" role="radiogroup" aria-labelledby="oc_t">
+        <button role="radio" data-v="0"><b>806</b><small>Stock</small></button>
+        <button role="radio" data-v="1"><b>850</b><small>MHz</small></button>
+        <button role="radio" data-v="2"><b>900</b><small class="warn">UNSTABLE!</small></button>
+      </div>
+      <div class="unstable hide" id="oc_unstable"><b>UNSTABLE!</b> 900 MHz is beyond what the G90T is sold for. Expect freezes or restarts in heavy games on many chips.</div>
+    </div>
+    <div class="confirm hide" id="oc_confirm" role="alertdialog" aria-labelledby="oc_q">
+      <div class="st" id="oc_q">Try 850 MHz now?</div>
+      <div class="d" id="oc_qd">Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.</div>
+      <div class="acts"><button class="ghost" id="oc_no">Not now</button><button class="btn" id="oc_yes">Try 850 MHz</button></div>
+    </div>
+    <div class="trial hide" id="oc_trial" aria-live="polite"></div>
+    <div class="na">This kernel has no GPU OC switch.</div>
   </div>
 
-  <div class="card" id="c_gpu_oc">
-    <div class="row ctl">
-      <div><div class="st">GPU overclock</div>
-        <div class="d">850 MHz instead of 806 MHz. Not every chip is stable at this speed. If the phone restarts within 2 minutes of turning it on, it's switched off again at the next boot.</div></div>
-      <input type="checkbox" id="gpu_oc">
+  <div class="card" id="c_chg_ext">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="chg_t">Extended charging limits</span>
+          <button class="info" id="chg_i" aria-label="About extended charging limits" aria-expanded="false" aria-controls="chg_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d hide" id="chg_d">When the phone gets hot, stock slows fast charging down hard, to about 0.5 A. Extended keeps 0.9–1.2 A at the hottest levels: faster charging, but a warmer battery that wears sooner.</div>
+      <div class="seg two" id="chg_seg" role="radiogroup" aria-labelledby="chg_t">
+        <button role="radio" data-v="0">Stock</button><button role="radio" data-v="1">Extended</button>
+      </div>
     </div>
-    <div class="na">This kernel has no GPU OC switch.</div>
+    <div class="na">This kernel has no charging limits switch.</div>
   </div>
 
   <div class="card" id="c_ps_mode">
     <div class="ctl">
-      <div class="st">Proximity thresholds</div>
+      <div class="st" id="ps_t">Proximity thresholds</div>
       <div class="d">Only change this if the screen stays off in calls or AOD hides itself. Applies the next time the sensor turns on.</div>
-      <div class="seg" id="ps_seg">
-        <button data-v="0">Stock</button><button data-v="1">Fixed</button><button data-v="2">Adaptive</button>
+      <div class="seg" id="ps_seg" role="radiogroup" aria-labelledby="ps_t">
+        <button role="radio" data-v="0">Stock</button><button role="radio" data-v="1">Fixed</button><button role="radio" data-v="2">Adaptive</button>
       </div>
-      <div class="grid hide" id="g_fixed">
-        <span>Near at</span><input type="number" id="ps_fixed_near" min="1" max="4000">
-        <span>Far below</span><input type="number" id="ps_fixed_far" min="1" max="4000">
+
+      <div class="hide" id="g_fixed">
+        <div class="dual">
+          <div class="track"><i class="fill" id="dual_fill"></i><i class="mark hide" id="dual_raw"></i></div>
+          <input type="range" id="ps_fixed_far" min="88" max="220" step="1" aria-label="Far below">
+          <input type="range" id="ps_fixed_near" min="88" max="220" step="1" aria-label="Near at">
+        </div>
+        <div class="dualv"><span>Far below <b id="v_far">--</b></span><span>Near at <b id="v_near">--</b></span></div>
+        <div class="d">Drag the left handle for far, the right one for near. Use the sensor test below to see where your hand lands.</div>
       </div>
-      <div class="grid hide" id="g_adapt">
-        <span>Near margin</span><input type="number" id="ps_near_margin" min="1" max="500">
-        <span>Far margin</span><input type="number" id="ps_far_margin" min="1" max="500">
-        <span>Learned floor</span><b id="ps_floor">–</b>
+
+      <div class="hide" id="g_adapt">
+        <div class="grid">
+          <label for="ps_near_margin">Near margin</label><input type="number" inputmode="numeric" id="ps_near_margin" min="1" max="500" placeholder="25">
+          <label for="ps_far_margin">Far margin</label><input type="number" inputmode="numeric" id="ps_far_margin" min="1" max="500" placeholder="12">
+        </div>
+        <div class="sub">
+          <div class="row"><span>Floor <small class="d" id="floor_src"></small></span><b id="ps_floor">–</b></div>
+          <div class="d">Near = floor + near margin, far = floor + far margin.</div>
+          <div class="acts"><button class="ghost" id="cal">Calibrate</button><button class="ghost hide" id="cal_forget">Let it learn</button></div>
+          <div class="d" id="cal_msg" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="err" id="ps_err" role="alert"></div>
+
+      <div class="sub">
+        <div class="row"><span class="st" style="font-size:14px">Sensor test</span><button class="ghost" id="test">Start</button></div>
+        <div class="test hide" id="test_box">
+          <div class="row"><div class="big" id="raw">--<small>raw</small></div><span class="state" id="ps_state">--</span></div>
+          <div class="meter" aria-hidden="true"><i id="raw_bar"></i><span class="t" id="t_far"></span><span class="t n" id="t_near"></span></div>
+          <div class="d" id="test_hint">Cover the top of the phone with your hand, then take it away.</div>
+        </div>
       </div>
     </div>
     <div class="na">This kernel has no proximity switch.</div>
   </div>
 
-  <div class="card" id="c_aal">
-    <div class="row ctl">
-      <div><div class="st">AAL idle skip</div>
-        <div class="d">Skips the display contrast service's wakeups while the screen content doesn't change. Saves CPU; on by default.</div></div>
-      <input type="checkbox" id="aal_idle_skip">
-    </div>
-    <div class="na">This kernel has no AAL idle skip.</div>
-  </div>
-
-  <button class="btn" id="save">SAVE AND APPLY</button>
-  <div id="msg"></div>
+  <div id="msg" aria-live="polite"></div>
+  <p style="text-align:center"><button class="ghost" id="reset">Reset to defaults</button></p>
 </section>
+
+<div class="savebar hide" id="savebar">
+  <span>Proximity changes not saved</span>
+  <button class="ghost" id="undo">Undo</button>
+  <button class="btn" id="save">Save</button>
+</div>
 
 <!-- ABOUT -->
 <section class="tab" id="t_about">
-  <div class="hero">
-    <div class="mark">POXA<span>SUZAKU</span></div>
-    <p class="cursor">a kernel for begonia, rising from the ashes</p>
-  </div>
+  <div class="hero" id="hero"></div>
 
   <div class="card">
     <div class="lbl">Created by</div>
     <div class="big" style="font-size:24px">mappazinho</div>
-    <div class="d">Redmi Note 8 Pro (begonia), Helio G90T, Linux 4.14</div>
   </div>
 
   <div class="card">
     <div class="lbl">Builds</div>
     <div class="kv">
-      <div><span>Kernel</span><b id="k_rel">--</b></div>
+      <div class="w2"><span>Kernel</span><b id="k_rel">--</b></div>
+      <div><span>Kernel build</span><b id="k_num">--</b></div>
       <div><span>Kernel built</span><b id="k_date">--</b></div>
       <div><span>Manager</span><b id="m_ver">--</b></div>
       <div><span>Manager built</span><b id="m_date">--</b></div>
@@ -218,35 +376,46 @@ nav button.on { background:linear-gradient(90deg, var(--fire), var(--amber)); co
 
   <div class="card credits">
     <h3>Base</h3>
-    <div class="credit"><b>Suzaku kernel</b><span>wuxinG90</span></div>
-    <div class="credit"><b>Power kernel</b><span>Sai Krishna</span></div>
+    <div class="credit"><a class="ext" href="https://github.com/WuXing90/begonia_kernel_dev">Suzaku kernel<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a><span>wuxinG90</span></div>
+    <div class="credit"><a class="ext" href="https://github.com/Saikrishna1504/kernel_xiaomi_mt6785">Power kernel<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a><span>Sai Krishna</span></div>
     <h3>Ported fixes and changes</h3>
-    <div class="credit"><b>NoVA kernel</b><span>Wahid7852</span></div>
-    <div class="credit"><b>POX kernel</b><span>txorav</span></div>
+    <div class="credit"><a class="ext" href="https://github.com/Nova-Kernels/kernel_xiaomi_mt6785">NoVA kernel<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a><span>Wahid7852</span></div>
+    <div class="credit"><a class="ext" href="https://github.com/txorav/pox-kernel-begonia">POX kernel<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a><span>txorav</span></div>
     <div class="credit"><b>Further fixes</b><span>methylphetamine</span></div>
   </div>
 </section>
 
-<nav>
-  <button data-t="stats" class="on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Stats</button>
+<nav aria-label="Sections">
+  <button data-t="stats" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Stats</button>
   <button data-t="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
   <button data-t="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>About</button>
 </nav>
 
 <script>
 const MOD = '/data/adb/modules/poxasuzaku';
+const PST = MOD + '/bin/pstool';
 const D = '/data/adb/poxa';
 const P = '/sys/module/poxa/parameters';
 const DEMO = typeof ksu === 'undefined';
+const DEF = { gpu_oc: '0', ps_mode: '0', ps_fixed_near: '160', ps_fixed_far: '148', ps_near_margin: '25', ps_far_margin: '12', ps_floor: '0', chg_ext: '0' };
+const NAME = { gpu_oc: 'GPU overclock', ps_mode: 'proximity', ps_fixed_near: 'proximity', ps_fixed_far: 'proximity', ps_near_margin: 'proximity', ps_far_margin: 'proximity', ps_floor: 'proximity floor', chg_ext: 'extended charging limits' };
+const PS_KEYS = ['ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin'];
+const OC_MHZ = [806, 850, 900];
+// new kernels report the level 0/1/2, older ones Y/N
+const ocLevel = v => v === 'Y' ? 1 : v === 'N' ? 0 : Math.max(0, Math.min(2, parseInt(v, 10) || 0));
 let seq = 0;
 const $ = id => document.getElementById(id);
 
-function exec(cmd) {
+for (const id of ['top', 'hero']) $(id).appendChild($('brand_t').content.cloneNode(true));
+
+function exec(cmd, ms = 5000) {
   if (DEMO) return Promise.resolve({ errno: 0, out: demo(cmd), err: '' });
   return new Promise(res => {
     const cb = 'poxa_cb' + (seq++);
-    window[cb] = (errno, out, err) => { delete window[cb]; res({ errno, out: out || '', err: err || '' }); };
-    ksu.exec(cmd, '{}', cb);
+    const t = setTimeout(() => { window[cb] = () => delete window[cb]; res({ errno: -1, out: '', err: 'timed out' }); }, ms);
+    window[cb] = (errno, out, err) => { clearTimeout(t); delete window[cb]; res({ errno, out: out || '', err: err || '' }); };
+    try { ksu.exec(cmd, '{}', cb); }
+    catch (e) { clearTimeout(t); delete window[cb]; res({ errno: -1, out: '', err: String(e) }); }
   });
 }
 
@@ -254,48 +423,73 @@ function exec(cmd) {
 let tab = 'stats';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   tab = b.dataset.t;
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('nav button').forEach(x => {
+    x.classList.toggle('on', x === b);
+    if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't_' + tab));
+  $('top').classList.toggle('hide', tab === 'about');
   window.scrollTo(0, 0);
+  barView();
+  if (tab !== 'settings') testStop();
   if (tab === 'stats') poll();
 });
 
-// ---- graphs
+// ---- graphs: left axis with units, 60 s of samples
 const hist = { cpu: [], gpu: [], bat: [] };
-function graph(id, data, max, c1, c2) {
+const AX = 50;
+function graph(id, data, max, unit, c1, c2) {
   const cv = $(id), r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
   if (cv.width !== w * r) { cv.width = w * r; cv.height = h * r; }
-  const x = cv.getContext('2d');
+  const x = cv.getContext('2d'), pw = w - AX, top = 6, ph = h - 12;
   x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
-  x.strokeStyle = 'rgba(141,137,179,.15)'; x.lineWidth = 1;
-  for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, h * i / 4); x.lineTo(w, h * i / 4); x.stroke(); }
+  x.font = '10px ui-monospace, "Roboto Mono", monospace'; x.textBaseline = 'middle'; x.fillStyle = '#8d89b3';
+  for (let i = 0; i <= 2; i++) {
+    const y = top + ph * i / 2, v = Math.round(max * (1 - i / 2));
+    x.fillText(i === 0 ? v + unit : String(v), 0, y);
+    x.strokeStyle = 'rgba(141,137,179,.14)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(AX, y); x.lineTo(w, y); x.stroke();
+  }
   if (data.length < 2) return;
-  const n = 60, step = w / (n - 1), off = n - data.length;
-  const pt = (v, i) => [(i + off) * step, h - 3 - Math.max(0, Math.min(1, v / max)) * (h - 6)];
-  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  const n = 60, step = pw / (n - 1), off = n - data.length;
+  const pt = (v, i) => [AX + (i + off) * step, top + ph - Math.max(0, Math.min(1, v / max)) * ph];
+  const g = x.createLinearGradient(AX, 0, w, 0); g.addColorStop(0, c1); g.addColorStop(1, c2);
   x.beginPath(); data.forEach((v, i) => { const [a, b] = pt(v, i); i ? x.lineTo(a, b) : x.moveTo(a, b); });
   x.strokeStyle = g; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
-  x.lineTo(w, h); x.lineTo(off * step, h); x.closePath();
-  const f = x.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c1 + '55'); f.addColorStop(1, c1 + '00');
+  x.lineTo(w, top + ph); x.lineTo(AX + off * step, top + ph); x.closePath();
+  const f = x.createLinearGradient(0, top, 0, top + ph); f.addColorStop(0, c1 + '55'); f.addColorStop(1, c1 + '00');
   x.fillStyle = f; x.fill();
 }
 const push = (a, v) => { a.push(v); if (a.length > 60) a.shift(); };
+const nice = (v, s) => Math.ceil(v / s) * s;
 
 // ---- stats
-let lastCpu = null, polling = false;
+let lastCpu = null, polling = false, fails = 0, lastOk = 0;
 const names = { '0': 'A55 ×6', '6': 'A76 ×2' };
+const clock = t => new Date(t).toTimeString().slice(0, 8);
+function liveView() {
+  const l = $('live'), paused = fails >= 3;
+  l.textContent = paused ? (lastOk ? `Paused · ${clock(lastOk)}` : 'Waiting…') : 'Live';
+  l.classList.toggle('bad', paused);
+  l.classList.toggle('ok', !paused);
+  l.classList.toggle('hide', DEMO);
+}
 async function poll() {
   if (polling) return; polling = true;
-  const r = await exec(`sh ${MOD}/stats.sh`);
-  polling = false;
+  let r;
+  try { r = await exec(`sh ${MOD}/stats.sh`, 3000); }
+  finally { polling = false; }
+  if (r.errno || !r.out) { fails++; liveView(); return; }
+  fails = 0; lastOk = Date.now(); liveView();
   const o = r.out, kv = {};
   o.split('\n').forEach(l => { const i = l.indexOf(' '); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1).trim(); });
   // CPU load from /proc/stat deltas
   const c = (kv.cpu || '').split(/\s+/).map(Number);
   if (c.length >= 7) {
     const idle = c[3] + c[4], tot = c.slice(0, 8).reduce((a, b) => a + (b || 0), 0);
-    if (lastCpu) {
-      const dt = tot - lastCpu[1], u = dt > 0 ? Math.round(100 * (1 - (idle - lastCpu[0]) / dt)) : 0;
+    if (lastCpu && tot > lastCpu[1]) {
+      const u = Math.max(0, Math.min(100, Math.round(100 * (1 - (idle - lastCpu[0]) / (tot - lastCpu[1])))));
       $('cpu_use').innerHTML = u + '<small>% load</small>'; push(hist.cpu, u);
     }
     lastCpu = [idle, tot];
@@ -303,18 +497,20 @@ async function poll() {
   const pol = o.split('\n').filter(l => l.startsWith('pol '));
   $('clusters').innerHTML = pol.map(l => {
     const [, id, cur, max] = l.split(/\s+/);
-    const w = Math.round(100 * cur / max);
+    const w = max > 0 ? Math.min(100, Math.round(100 * cur / max)) : 0;
     return `<div class="bar"><span>${names[id] || 'cpu' + id}</span><i style="--w:${w}%"></i><em>${(cur / 1000).toFixed(0)} MHz</em></div>`;
   }).join('');
   if (kv.cputemp) $('cpu_temp').textContent = (kv.cputemp / 1000).toFixed(1) + ' °C';
   // GPU
   const gf = /g_cur_opp_freq = (\d+)/.exec(o), gl = /gpu_loading = (\d+)/.exec(o);
-  const oc = kv.gpuoc === 'Y', gmax = oc ? 850 : 806;
-  const pill = $('gpu_oc_pill'); pill.textContent = oc ? 'OC · 850 MHz' : '806 MHz max'; pill.classList.toggle('hot', oc);
+  const lv = ocLevel(kv.gpuoc), oc = lv > 0, gmax = OC_MHZ[lv];
+  const pill = $('gpu_oc_pill'); pill.textContent = oc ? `OC · ${gmax} MHz` : '806 MHz max'; pill.classList.toggle('hot', oc);
+  if (oc && trialEnd > Date.now()) trialView();
   if (gf) { const m = Math.round(gf[1] / 1000); $('gpu_freq').innerHTML = m + '<small>MHz</small>'; push(hist.gpu, m); }
   if (gl) $('gpu_load').textContent = gl[1] + ' %';
+  $('gpu_max').textContent = gmax + ' MHz';
   // battery
-  if (kv.bat_capacity) { $('bat_cap').innerHTML = kv.bat_capacity + '<small>%</small>'; $('bat_bar').style.width = kv.bat_capacity + '%'; }
+  if (kv.bat_capacity) { $('bat_cap').innerHTML = kv.bat_capacity + '<small>%</small>'; $('bat_bar').style.width = Math.min(100, kv.bat_capacity) + '%'; }
   if (kv.bat_status) { const s = $('bat_status'); s.textContent = kv.bat_status; s.classList.toggle('ok', kv.bat_status === 'Charging' || kv.bat_status === 'Full'); }
   if (kv.bat_current_now) {
     let ma = Number(kv.bat_current_now); if (Math.abs(ma) > 20000) ma = ma / 1000;
@@ -325,76 +521,307 @@ async function poll() {
   if (kv.bat_charge_full) $('bat_full').textContent = Math.round(kv.bat_charge_full / 1000) + ' mAh';
   if (kv.bat_cycle_count) $('bat_cyc').textContent = kv.bat_cycle_count;
   if (kv.uptime) { const s = +kv.uptime, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); $('uptime').textContent = h + 'h ' + m + 'm'; }
-  graph('g_cpu', hist.cpu, 100, '#ff5a2e', '#ffb23e');
-  graph('g_gpu', hist.gpu, gmax, '#5ab8ff', '#19e3a6');
-  graph('g_bat', hist.bat, Math.max(500, ...hist.bat) * 1.15, '#19e3a6', '#7cf5d0');
+  graph('g_cpu', hist.cpu, 100, '%', '#5ab8ff', '#8fd0ff');
+  graph('g_gpu', hist.gpu, nice(gmax, 50), ' MHz', oc ? '#ff5a2e' : '#a78bfa', oc ? '#ffb23e' : '#c4b5fd');
+  graph('g_bat', hist.bat, nice(Math.max(500, ...hist.bat) * 1.1, 250), ' mA', '#19e3a6', '#7cf5d0');
 }
 setInterval(() => { if (tab === 'stats' && !document.hidden) poll(); }, 1000);
 
 // ---- settings
-let psMode = '0';
+let saved = { ...DEF }, live = {}, psMode = '0', busy = false, filled = false;
+const split = t => { const s = {}; t.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) s[x.slice(0, i)] = x.slice(i + 1).trim(); }); return s; };
+let msgT;
+const msg = (t, bad) => {
+  $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad);
+  clearTimeout(msgT); if (!bad && !t.endsWith('…')) msgT = setTimeout(() => $('msg').textContent = '', 6000);
+};
+
+for (const [b, d] of [['oc_i', 'oc_d'], ['chg_i', 'chg_d']]) $(b).onclick = e => {
+  const open = $(d).classList.toggle('hide') === false;
+  e.currentTarget.setAttribute('aria-expanded', open);
+};
+
+function psDirty() {
+  return psMode !== saved.ps_mode || PS_KEYS.some(k => $(k).value.trim() !== saved[k]);
+}
+function barView() { $('savebar').classList.toggle('hide', tab !== 'settings' || !psDirty()); }
+function dualView() {
+  const f = $('ps_fixed_far'), n = $('ps_fixed_near'), lo = +f.min, span = +f.max - lo;
+  const pct = v => 100 * (v - lo) / span;
+  $('dual_fill').style.left = pct(+f.value) + '%';
+  $('dual_fill').style.width = (pct(+n.value) - pct(+f.value)) + '%';
+  $('v_far').textContent = f.value; $('v_near').textContent = n.value;
+}
 function psView() {
-  document.querySelectorAll('#ps_seg button').forEach(b => b.classList.toggle('on', b.dataset.v === psMode));
+  document.querySelectorAll('#ps_seg button').forEach(b => { const on = b.dataset.v === psMode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('g_fixed').classList.toggle('hide', psMode !== '1');
   $('g_adapt').classList.toggle('hide', psMode !== '2');
+  dualView(); thdView(); barView();
 }
-document.querySelectorAll('#ps_seg button').forEach(b => b.onclick = () => { psMode = b.dataset.v; psView(); });
-const msg = t => { $('msg').textContent = t; };
-const split = t => { const s = {}; t.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) s[x.slice(0, i)] = x.slice(i + 1).trim(); }); return s; };
+function psFill() {
+  psMode = saved.ps_mode;
+  // zoomed to +-60 around the saved pair so the thumbs don't sit on top of each other
+  const lo = Math.max(1, +saved.ps_fixed_far - 60), hi = Math.min(4000, +saved.ps_fixed_near + 60);
+  for (const k of ['ps_fixed_far', 'ps_fixed_near']) { $(k).min = lo; $(k).max = hi; }
+  for (const k of PS_KEYS) { $(k).value = saved[k]; $(k).removeAttribute('aria-invalid'); }
+  $('ps_err').textContent = '';
+  psView();
+}
+document.querySelectorAll('#ps_seg button').forEach(b => b.onclick = () => { psMode = b.dataset.v; $('ps_err').textContent = ''; psView(); });
+PS_KEYS.forEach(k => $(k).oninput = barView);
+$('ps_fixed_far').oninput = () => {
+  const f = $('ps_fixed_far'), n = $('ps_fixed_near');
+  if (+f.value >= +n.value) f.value = +n.value - 1;
+  dualView(); thdView(); barView();
+};
+$('ps_fixed_near').oninput = () => {
+  const f = $('ps_fixed_far'), n = $('ps_fixed_near');
+  if (+n.value <= +f.value) n.value = +f.value + 1;
+  dualView(); thdView(); barView();
+};
+['ps_near_margin', 'ps_far_margin'].forEach(k => $(k).addEventListener('input', () => thdView()));
+
+function floorNow() { return +saved.ps_floor || +(live.ps_floor || 0); }
+function floorView() {
+  const cal = +saved.ps_floor > 0, f = floorNow();
+  $('ps_floor').textContent = f > 0 ? f : 'not learned yet';
+  $('floor_src').textContent = f > 0 ? (cal ? '(calibrated)' : '(learned)') : '';
+  $('cal_forget').classList.toggle('hide', !cal);
+}
+
+function rootView(ok, why) {
+  $('rootfail').classList.toggle('hide', ok);
+  $('rootwhy').textContent = ok ? '' : why ? 'Reason: ' + why : '';
+}
 
 async function load() {
   const r = await exec(
-    `uname -r; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
-    `for f in gpu_oc ps_mode ps_floor; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
-    `ls /sys/module/*/parameters/aal_idle_skip >/dev/null 2>&1 && echo aal=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; ` +
-    `uname -v; echo @; cat ${MOD}/module.prop`);
-  const [kv, conf, live, fs, kbuild, mprop] = r.out.split('@\n').concat(['', '', '', '', '']);
-  $('kver').textContent = kv.trim() || 'kernel manager';
-  $('k_rel').textContent = kv.trim().replace(/^4\.14\.\d+/, '4.14') || '--';
-  const kd = /\w{3} (\w{3}) +(\d+) [\d:]+ \w+ (\d{4})/.exec(kbuild);
-  $('k_date').textContent = kd ? `${kd[2]} ${kd[1]} ${kd[3]}` : (kbuild.trim() || '--');
+    `cat /proc/version; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
+    `for f in gpu_oc ps_mode ps_floor chg_ext; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
+    `t=$(stat -c %Y ${D}/oc_trial 2>/dev/null) && echo trial=$(($(date +%s) - t)); ` +
+    `[ -x ${PST} ] && echo pstool=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; cat ${MOD}/module.prop`);
+  const parts = r.out.split('@\n');
+  if (r.errno || parts.length < 5) { rootView(false, (r.err || '').trim() || (r.errno ? 'error ' + r.errno : 'no output')); return false; }
+  rootView(true);
+  const [ver, conf, liveTxt, fs, mprop] = parts;
+  // /proc/version, not uname: SUSFS can spoof uname
+  const rel = /Linux version (\S+)/.exec(ver), num = /#(\d+)/.exec(ver), kd = /\w{3} (\w{3}) +(\d+) [\d:]+ (?:\w+ )?(\d{4})\s*$/.exec(ver.trim());
+  $('k_rel').textContent = rel ? rel[1] : '--';
+  $('k_num').textContent = num ? '#' + num[1] : '--';
+  $('k_date').textContent = kd ? `${kd[2]} ${kd[1]} ${kd[3]}` : '--';
   const mp = split(mprop);
   $('m_ver').textContent = mp.version || '--';
   $('m_date').textContent = mp.builddate || 'dev build';
-  const s = split(conf), l = split(live);
-  $('c_gpu_oc').classList.toggle('off', !('gpu_oc' in l));
-  $('c_ps_mode').classList.toggle('off', !('ps_mode' in l));
-  $('c_aal').classList.toggle('off', !('aal' in l));
-  $('gpu_oc').checked = s.gpu_oc === '1';
-  psMode = s.ps_mode || '0';
-  for (const k of ['ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin']) $(k).value = s[k] || '';
-  $('aal_idle_skip').checked = s.aal_idle_skip !== '0';
-  $('ps_floor').textContent = l.ps_floor && l.ps_floor !== '0' ? l.ps_floor : 'not learned yet';
-  if (fs.trim()) { $('fstext').textContent = fs.trim(); $('failsafe').classList.remove('hide'); }
-  psView();
+  const s = split(conf);
+  live = split(liveTxt);
+  for (const k in DEF) saved[k] = /^\d+$/.test(s[k] || '') ? s[k] : DEF[k];
+  if (+saved.gpu_oc > 2) saved.gpu_oc = '0';
+  $('c_gpu_oc').classList.toggle('off', !('gpu_oc' in live));
+  $('c_ps_mode').classList.toggle('off', !('ps_mode' in live));
+  $('c_chg_ext').classList.toggle('off', !('chg_ext' in live));
+  chgView();
+  toolView();
+  ocView();
+  if (!filled || !psDirty()) { psFill(); filled = true; }
+  floorView();
+  trialFrom(live.trial);
+  $('failsafe').classList.toggle('hide', !fs.trim());
+  $('fstext').textContent = fs.trim();
+  return true;
+}
+function toolView() {
+  $('test').disabled = !live.pstool;
+  $('cal').disabled = !live.pstool || !('ps_floor' in live);
 }
 
-function num(id, lo, hi) {
-  const v = parseInt($(id).value, 10);
-  if (!(v >= lo && v <= hi)) throw new Error($(id).previousElementSibling.textContent + ` must be ${lo}-${hi}`);
+function setBusy(on) {
+  busy = on;
+  document.querySelectorAll('#t_settings input, #t_settings button, #savebar button').forEach(e => e.disabled = on);
+  if (!on) { toolView(); ocView(); }
+}
+
+// writes saved+changes to the settings file and applies it; values are digits only, so the shell line is safe
+async function commit(changes, done, pre = '') {
+  if (busy) return false;
+  setBusy(true); msg('Applying…');
+  const next = { ...saved, ...changes };
+  const lines = Object.keys(DEF).map(k => `${k}=${next[k]}`).join(' ');
+  const r = await exec(`${pre}mkdir -p ${D} && printf '%s\\n' ${lines} > ${D}/settings.new && mv ${D}/settings.new ${D}/settings && sh ${MOD}/apply.sh`, 8000);
+  setBusy(false);
+  if (r.errno) { msg(`Not saved: ${(r.err || '').trim() || 'the root command failed'}.`, true); await load(); return false; }
+  Object.assign(saved, next);
+  const bad = [...new Set(r.out.split('\n').filter(l => /^(fail|bad) /.test(l)).map(l => NAME[l.split(' ')[1]] || l.split(' ')[1]))];
+  msg(bad.length ? `Saved, but the kernel refused: ${bad.join(', ')}.` : done, bad.length > 0);
+  await load();
+  return true;
+}
+
+// ---- extended charging limits: applies at once, no trial needed
+function chgView() {
+  document.querySelectorAll('#chg_seg button').forEach(b => { const on = b.dataset.v === (saved.chg_ext === '1' ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+}
+document.querySelectorAll('#chg_seg button').forEach(b => b.onclick = () => {
+  if (b.dataset.v === saved.chg_ext) return;
+  commit({ chg_ext: b.dataset.v }, b.dataset.v === '1' ? 'Extended charging limits on.' : 'Stock charging limits.');
+});
+
+// ---- GPU OC level: stepping up asks first and starts the 2-minute trial
+let ocAsk = 0;
+const ocLive = () => ocLevel(live.gpu_oc);
+function ocView() {
+  const cur = +saved.gpu_oc, oldK = live.gpu_oc === 'Y' || live.gpu_oc === 'N';
+  document.querySelectorAll('#oc_lvl button').forEach(b => {
+    const v = +b.dataset.v, on = v === cur;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+    if (v === 2) b.disabled = busy || oldK;
+  });
+  $('oc_unstable').classList.toggle('hide', cur !== 2);
+  [1, 2].forEach(n => $('c_gpu_oc').classList.toggle('oc' + n, cur === n));
+}
+document.querySelectorAll('#oc_lvl button').forEach(b => b.onclick = () => {
+  const v = +b.dataset.v;
+  if (v === +saved.gpu_oc && v === ocLive()) return;
+  if (v > ocLive()) {
+    ocAsk = v;
+    $('oc_q').textContent = `Try ${OC_MHZ[v]} MHz now?`;
+    $('oc_qd').textContent = (v === 2 ? 'UNSTABLE! Many G90T chips freeze or restart at 900 MHz. ' : '') +
+      'Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.';
+    $('oc_yes').textContent = `Try ${OC_MHZ[v]} MHz`;
+    $('oc_confirm').classList.toggle('hot', v === 2);
+    $('oc_confirm').classList.remove('hide'); $('oc_yes').focus();
+    return;
+  }
+  $('oc_confirm').classList.add('hide');
+  commit({ gpu_oc: String(v) }, v ? `GPU at ${OC_MHZ[v]} MHz.` : 'GPU back to stock 806 MHz.');
+});
+$('oc_no').onclick = () => { $('oc_confirm').classList.add('hide'); };
+$('oc_yes').onclick = async () => {
+  $('oc_confirm').classList.add('hide');
+  if (await commit({ gpu_oc: String(ocAsk) }, `GPU at ${OC_MHZ[ocAsk]} MHz. Trial started.`) && !live.trial) trialFrom('0');
+};
+
+// ---- OC trial countdown (apply.sh keeps the marker for 120 s)
+let trialEnd = 0, trialDone = false;
+function trialFrom(age) {
+  if (age !== undefined) { trialEnd = Date.now() + Math.max(0, 120 - +age) * 1000; trialDone = false; }
+  trialView();
+}
+function trialView() {
+  const el = $('oc_trial'), left = Math.ceil((trialEnd - Date.now()) / 1000), on = ocLive() > 0;
+  if (trialEnd && left > 0 && on) {
+    const t = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    el.textContent = `Trial at ${OC_MHZ[ocLive()]} MHz: ${t} left. A restart before then puts it back to stock.`;
+    el.className = 'trial'; $('gpu_oc_pill').textContent = 'OC trial · ' + t;
+  } else if (trialEnd && on) {
+    el.textContent = `Passed the 2-minute trial. ${OC_MHZ[ocLive()]} MHz stays on.`; el.className = 'trial done'; trialDone = true;
+  } else el.className = 'trial hide';
+}
+setInterval(() => { if (trialEnd && !trialDone) trialView(); }, 1000);
+
+function field(id, lo, hi) {
+  const el = $(id), v = el.value.trim();
+  const ok = /^\d+$/.test(v) && +v >= lo && +v <= hi;
+  el.setAttribute('aria-invalid', String(!ok));
+  if (!ok) throw new Error(`${el.previousElementSibling.textContent} must be a whole number from ${lo} to ${hi}.`);
   return v;
 }
 
 $('save').onclick = async () => {
-  let lines;
+  const ch = { ps_mode: psMode };
   try {
-    const near = num('ps_fixed_near', 1, 4000), far = num('ps_fixed_far', 1, 4000);
-    if (psMode === '1' && far >= near) throw new Error('Far must be below Near');
-    lines = [
-      'gpu_oc=' + ($('gpu_oc').checked ? 1 : 0),
-      'ps_mode=' + parseInt(psMode, 10),
-      'ps_fixed_near=' + near,
-      'ps_fixed_far=' + far,
-      'ps_near_margin=' + num('ps_near_margin', 1, 500),
-      'ps_far_margin=' + num('ps_far_margin', 1, 500),
-      'aal_idle_skip=' + ($('aal_idle_skip').checked ? 1 : 0),
-    ];
-  } catch (e) { msg(e.message); return; }
-  const r = await exec(`mkdir -p ${D} && printf '%s\\n' ${lines.join(' ')} > ${D}/settings && sh ${MOD}/apply.sh`);
-  msg(r.errno ? 'Failed: ' + (r.err || r.errno) : 'Saved and applied');
-  load();
+    if (psMode === '1') {
+      ch.ps_fixed_near = $('ps_fixed_near').value; ch.ps_fixed_far = $('ps_fixed_far').value;
+      if (+ch.ps_fixed_far >= +ch.ps_fixed_near) throw new Error('Far below must be lower than Near at.');
+    } else if (psMode === '2') {
+      ch.ps_near_margin = field('ps_near_margin', 1, 500); ch.ps_far_margin = field('ps_far_margin', 1, 500);
+      if (+ch.ps_far_margin >= +ch.ps_near_margin) { $('ps_far_margin').setAttribute('aria-invalid', 'true'); throw new Error('Far margin must be lower than Near margin.'); }
+    }
+  } catch (e) { $('ps_err').textContent = e.message; return; }
+  $('ps_err').textContent = '';
+  if (await commit(ch, 'Proximity saved. It applies the next time the sensor turns on.')) psFill();
 };
-$('fsok').onclick = async () => { await exec(`rm -f ${D}/failsafe`); $('failsafe').classList.add('hide'); };
+$('undo').onclick = () => psFill();
+$('reset').onclick = async () => { if (await commit({ ...DEF }, 'Back to defaults.', `echo 0 > ${P}/ps_floor 2>/dev/null; `)) psFill(); };
+$('fsok').onclick = async () => { const r = await exec(`rm -f ${D}/failsafe`); if (!r.errno) $('failsafe').classList.add('hide'); };
+$('retry').onclick = async () => { if (await load()) poll(); };
+
+// ---- calibration: median of the last 2 s of uncovered readings becomes the floor
+const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+$('cal').onclick = async () => {
+  await testStop();
+  const m = $('cal_msg'), b = $('cal');
+  b.disabled = true; b.textContent = 'Calibrating…';
+  m.textContent = 'Keep the top of the phone uncovered and still for 3 seconds.';
+  const r = await exec(`${PST} sample 3`, 8000);
+  b.textContent = 'Calibrate'; toolView();
+  const v = r.out.split('\n').map(Number).slice(10).filter(x => x > 20 && x < 4000);
+  if (r.errno || v.length < 5) { m.textContent = `Couldn't read the sensor${r.err ? ': ' + r.err.trim() : ''}.`; return; }
+  const lo = Math.min(...v), hi = Math.max(...v), f = median(v);
+  if (hi - lo > 15) { m.textContent = `Readings moved from ${lo} to ${hi}. Keep the phone still, away from bright light, and try again.`; return; }
+  if (await commit({ ps_floor: String(f) }, `Floor set to ${f}.`)) m.textContent = `Readings ${lo}–${hi}: floor set to ${f}. Near ${f + +saved.ps_near_margin}, far ${f + +saved.ps_far_margin}.`;
+};
+$('cal_forget').onclick = async () => {
+  if (await commit({ ps_floor: '0' }, 'The kernel learns the floor again.', `echo 0 > ${P}/ps_floor; `)) $('cal_msg').textContent = '';
+};
+
+// ---- sensor test: pstool keeps the sensor on, the page polls raw readings
+let testing = false, testT = null, testEnd = 0, reading = false, nearNow = false;
+function thd() {
+  if (psMode === '1') return [+$('ps_fixed_near').value, +$('ps_fixed_far').value];
+  if (psMode === '2' && floorNow() > 0) return [floorNow() + +$('ps_near_margin').value, floorNow() + +$('ps_far_margin').value];
+  return null;
+}
+function thdView(raw) {
+  const t = thd(), scale = Math.max(300, (t ? t[0] : 0) * 1.4, raw || 0);
+  for (const [id, v] of [['t_near', t && t[0]], ['t_far', t && t[1]]]) {
+    $(id).classList.toggle('hide', !t);
+    if (t) $(id).style.left = (100 * v / scale) + '%';
+  }
+  if (raw !== undefined) $('raw_bar').style.width = Math.min(100, 100 * raw / scale) + '%';
+  return t;
+}
+async function testRead() {
+  if (!testing || reading) return;
+  if (Date.now() > testEnd) { testStop(); return; }
+  reading = true;
+  const r = await exec(`${PST} read`, 2000);
+  reading = false;
+  const raw = parseInt(r.out, 10);
+  if (!testing) return;
+  if (r.errno || !(raw >= 0)) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
+  $('raw').innerHTML = raw + '<small>raw</small>';
+  const t = thdView(raw), st = $('ps_state');
+  if (t) { if (raw >= t[0]) nearNow = true; else if (raw < t[1]) nearNow = false; st.textContent = nearNow ? 'NEAR' : 'FAR'; }
+  else st.textContent = 'stock';
+  st.classList.toggle('near', !!t && nearNow);
+  const m = $('dual_raw'), f = $('ps_fixed_far');
+  m.classList.remove('hide');
+  m.style.left = Math.max(0, Math.min(100, 100 * (raw - f.min) / (f.max - f.min))) + '%';
+  $('test_hint').textContent = t ? 'Cover the top of the phone with your hand, then take it away.' : 'Stock mode: the sensor hub picks the thresholds, so only the raw value shows.';
+}
+async function testStart() {
+  const r = await exec(`pkill -f 'pstool hold' ; setsid ${PST} hold 30 >/dev/null 2>&1 &`, 4000);
+  if (r.errno) { $('test_hint').textContent = 'Couldn\'t start the sensor.'; return; }
+  testing = true; nearNow = false; testEnd = Date.now() + 29000;
+  $('test').textContent = 'Stop'; $('test_box').classList.remove('hide');
+  testT = setInterval(testRead, 300);
+}
+async function testStop() {
+  if (!testing) return;
+  testing = false; clearInterval(testT);
+  $('test').textContent = 'Start'; $('dual_raw').classList.add('hide');
+  $('test_hint').textContent = 'Stopped.';
+  await exec(`pkill -f 'pstool hold'`, 3000);
+}
+$('test').onclick = () => testing ? testStop() : testStart();
+document.addEventListener('visibilitychange', () => { if (document.hidden) testStop(); });
+
+// ---- links open in the browser, not inside the WebUI
+document.querySelectorAll('a.ext').forEach(a => a.onclick = e => {
+  if (DEMO) return;
+  e.preventDefault();
+  exec(`am start -a android.intent.action.VIEW -d '${a.href}' >/dev/null 2>&1`);
+});
 
 // ---- demo data when opened outside KernelSU/APatch (browser preview)
 let dt = 0;
@@ -404,18 +831,28 @@ function demo(cmd) {
     return `cpu ${Math.round(w * u / 100)} 0 ${Math.round(w * 0.05)} ${Math.round(w * (1 - u / 100))} 0 0 0 0\n` +
       `pol 0 ${[1100000, 1400000, 1800000][dt % 3]} 2000000 0 1 2 3 4 5\npol 6 ${[1200000, 1650000, 2050000][dt % 3]} 2050000 6 7\n` +
       `cputemp ${42000 + dt % 5 * 300}\ng_cur_opp_idx = 3, g_cur_opp_freq = ${[564000, 662000, 806000, 850000][dt % 4]}, x\ngpu_loading = ${Math.round(40 + 30 * Math.sin(dt / 3))}\n` +
-      `gpuoc Y\nbat_capacity 76\nbat_status Discharging\nbat_temp 312\nbat_current_now ${-(420 + Math.round(120 * Math.sin(dt / 2)))}\n` +
+      `gpuoc ${demoOc}\nbat_capacity 76\nbat_status Discharging\nbat_temp 312\nbat_current_now ${-(420 + Math.round(120 * Math.sin(dt / 2)))}\n` +
       `bat_voltage_now 3987000\nbat_charge_full 4387000\nbat_cycle_count 214\nuptime ${7000 + dt}\n`;
   }
-  if (cmd.startsWith('uname -r')) return '4.14.356-PoxaSuzaku\n@\ngpu_oc=1\nps_mode=2\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\naal_idle_skip=1\n@\n' +
-    'gpu_oc=Y\nps_mode=2\nps_floor=137\naal=1\n@\n@\n#1 SMP PREEMPT Sat Dec 6 14:20:11 UTC 2026\n@\nid=poxasuzaku\nversion=v2\nbuilddate=6 Dec 2026\n';
+  if (cmd.startsWith('cat /proc/version')) return 'Linux version 4.14.356-PoxaSuzaku-g95b0aba55 (runner@ci) (clang version 18.0.0) #1 SMP PREEMPT Sat Dec 6 14:20:11 UTC 2026\n@\n' +
+    `gpu_oc=${demoOc}\nps_mode=${demoMode}\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\nps_floor=0\nchg_ext=0\n@\n` +
+    `gpu_oc=${demoOc}\nps_mode=2\nps_floor=137\nchg_ext=N\ntrial=18\npstool=1\n@\n@\nid=poxasuzaku\nversion=v3\nbuilddate=6 Dec 2026\n`;
+  if (cmd.includes('apply.sh')) return 'ok ps_mode\nok gpu_oc\n';
+  if (cmd.includes('pstool read')) return String(Math.round(140 + 30 * Math.max(0, Math.sin(Date.now() / 700)))) + '\n';
+  if (cmd.includes('pstool sample')) return Array.from({ length: 30 }, (_, i) => 136 + (i % 3)).join('\n') + '\n';
   return '';
 }
+const demoMode = /mode=(\d)/.exec(location.search) ? /mode=(\d)/.exec(location.search)[1] : '2';
+const demoOc = /oc=(\d)/.exec(location.search) ? /oc=(\d)/.exec(location.search)[1] : '1';
 
+liveView();
 load();
 poll();
 const start = document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`);
 if (start) start.click();
+if (DEMO && location.search.includes('test')) setTimeout(() => $('test').click(), 300);
+if (DEMO && location.search.includes('info')) setTimeout(() => { $('oc_i').click(); $('chg_i').click(); }, 300);
+if (DEMO && location.search.includes('ask2')) setTimeout(() => document.querySelector('#oc_lvl [data-v="2"]').click(), 300);
 </script>
 </body>
 </html>
