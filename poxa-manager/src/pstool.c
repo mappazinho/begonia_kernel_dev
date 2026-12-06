@@ -26,6 +26,7 @@ static int raw(void) {
 static void stop(int sig) { (void)sig; power(0); _exit(0); }
 
 int main(int argc, char **argv) {
+	setvbuf(stdout, NULL, _IOLBF, 0);  /* the WebUI reads samples through a pipe as they come */
 	if (argc < 2) { fprintf(stderr, "usage: pstool read | hold S | sample S\n"); return 2; }
 	fd = open("/dev/als_ps", O_RDWR);
 	if (fd < 0) { perror("/dev/als_ps"); return 1; }
