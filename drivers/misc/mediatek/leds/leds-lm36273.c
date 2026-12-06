@@ -90,14 +90,23 @@ EXPORT_SYMBOL(lm36273_reg_read_bytes);
 
 int lm36273_bl_bias_conf(void)
 {
-	int ret, i, reg_count;
+	int ret = 0, i, reg_count, tmp_bl;
 
 	pr_debug("lm36273_bl_bias_conf backlight and bias setting\n");
 	mutex_lock(&g_lm36273_led.lock);
 
-	reg_count = ARRAY_SIZE(lm36273_regs_conf) / sizeof(lm36273_regs_conf[0]);
+	reg_count = ARRAY_SIZE(lm36273_regs_conf);
 	for (i = 0; i < reg_count; i++)
 		ret = lm36273_reg_write_bytes(lm36273_regs_conf[i].reg, lm36273_regs_conf[i].value);
+
+	/* brightness_set skips an unchanged level, so restore the kept level here */
+	if (g_lm36273_led.level > 0 && g_lm36273_led.level <= BL_LEVEL_MAX) {
+		tmp_bl = bl_level_remap[g_lm36273_led.level];
+		lm36273_reg_write_bytes(LP36273_DISP_BB_LSB, tmp_bl & 0x7);
+		lm36273_reg_write_bytes(LP36273_DISP_BB_MSB, tmp_bl >> 3);
+		lm36273_reg_write_bytes(LP36273_DISP_BL_ENABLE, 0x17);
+		lm36273_reg_write_bytes(LP36273_DISP_BC2, 0xcd);
+	}
 
 	mutex_unlock(&g_lm36273_led.lock);
 	return ret;

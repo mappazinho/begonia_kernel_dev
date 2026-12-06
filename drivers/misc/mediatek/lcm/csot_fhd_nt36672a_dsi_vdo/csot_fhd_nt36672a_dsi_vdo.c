@@ -526,10 +526,11 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 	}
 }
 
+/* whether lcm_suspend_power kept the bias on (double tap was enabled then) */
+static bool lcm_power_kept_on;
+
 static void lcm_init_power(void)
 {
-	bool double_click;
-
 	if (lcm_util.set_gpio_lcd_enp_bias) {
 		lcm_util.set_gpio_lcd_enp_bias(1);
 		MDELAY(1);
@@ -538,8 +539,7 @@ static void lcm_init_power(void)
 
 	lm36273_bl_bias_conf();
 
-	double_click = is_tp_doubleclick_enable();
-	if (!double_click)
+	if (!lcm_power_kept_on)
 		lm36273_bias_enable(1, 1);
 
 	MDELAY(2);
@@ -556,9 +556,11 @@ static void lcm_init_power(void)
 static void lcm_suspend_power(void)
 {
 	if (is_tp_doubleclick_enable()) {
+		lcm_power_kept_on = true;
 		LCM_LOGI("keep panel power and reset pin\n");
 		return;
 	}
+	lcm_power_kept_on = false;
 
 	lm36273_bias_enable(0, 10);
 
