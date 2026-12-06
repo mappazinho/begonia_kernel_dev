@@ -3,5 +3,5 @@ name=PoxaSuzaku Manager
 version=v3
 versionCode=3
 author=mappazinho
-description=Stats and switches for the PoxaSuzaku kernel: GPU overclock (806/850/900 MHz), extended charging limits, proximity thresholds with calibration and a sensor test. Open the module's WebUI.
+description=Stats and switches for the PoxaSuzaku kernel
 builddate=
