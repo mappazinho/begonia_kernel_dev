@@ -409,6 +409,31 @@ function exec(cmd, ms = 5000) {
   });
 }
 
+// ksu.exec freezes the page until its command ends (stats.sh ~400 ms); long jobs go through ksu.spawn, which streams
+const canSpawn = !DEMO && typeof ksu.spawn === 'function';
+function spawnLines(cmd, onLine, onExit) {
+  const cb = 'poxa_sp' + (seq++);
+  window[cb] = {
+    stdout: { emit: (e, d) => { if (e === 'data') String(d).split('\n').forEach(l => { if (l) onLine(l); }); } },
+    stderr: { emit: () => {} },
+    emit: (e, d) => { if (e === 'exit' || e === 'error') { delete window[cb]; onExit(e === 'exit' ? Number(d) || 0 : -1); } },
+  };
+  // ReSukiSU's spawn joins args with spaces and runs the result in a root shell, so the whole command goes in one string
+  try { ksu.spawn(cmd, '[]', '{}', cb); return true; }
+  catch (e) { delete window[cb]; return false; }
+}
+// exec()'s result shape, without blocking the page
+function run(cmd, ms = 5000) {
+  if (!canSpawn) return exec(cmd, ms);
+  return new Promise(res => {
+    const out = [];
+    const t = setTimeout(() => res({ errno: -1, out: out.join('\n'), err: 'timed out' }), ms);
+    if (!spawnLines(cmd, l => out.push(l), code => { clearTimeout(t); res({ errno: code, out: out.join('\n') + '\n', err: '' }); })) {
+      clearTimeout(t); res(exec(cmd, ms));
+    }
+  });
+}
+
 // ---- tabs
 let tab = 'stats';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
@@ -422,7 +447,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   window.scrollTo(0, 0);
   barView();
   if (tab !== 'settings') testStop();
-  if (tab === 'stats') poll();
+  if (tab === 'stats') statsStart(); else statsStop();
 });
 
 // ---- graphs: left axis with units, 60 s of samples
@@ -471,8 +496,30 @@ async function poll() {
   try { r = await exec(`sh ${MOD}/stats.sh`, 3000); }
   finally { polling = false; }
   if (r.errno || !r.out) { fails++; liveView(); return; }
+  statsGot(r.out);
+}
+// one root shell loops stats.sh and streams a block a second; it stops on its own stop file or after 10 min
+let streamId = 0;
+function statsStart() {
+  if (!canSpawn) { poll(); return; }
+  if (streamId) return;
+  const id = ++seq, stop = `${D}/stats.stop.${id}`, buf = [];
+  streamId = id;
+  const ok = spawnLines(`find ${D} -name 'stats.stop.*' -mmin +1 -delete 2>/dev/null; i=0; ` +
+    `while [ ! -e ${stop} ] && [ $i -lt 600 ]; do sh ${MOD}/stats.sh; echo @@; i=$((i + 1)); sleep 1; done; rm -f ${stop}`,
+    l => { if (streamId !== id) return; if (l === '@@') { statsGot(buf.join('\n')); buf.length = 0; } else buf.push(l); },
+    () => { if (streamId === id) streamId = 0; });
+  if (!ok) { streamId = 0; poll(); }
+}
+function statsStop() {
+  const id = streamId;
+  if (!id) return;
+  streamId = 0;
+  exec(`touch ${D}/stats.stop.${id}`);
+}
+function statsGot(o) {
   fails = 0; lastOk = Date.now(); liveView();
-  const o = r.out, kv = {};
+  const kv = {};
   o.split('\n').forEach(l => { const i = l.indexOf(' '); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1).trim(); });
   // CPU load from /proc/stat deltas
   const c = (kv.cpu || '').split(/\s+/).map(Number);
@@ -515,7 +562,13 @@ async function poll() {
   graph('g_gpu', hist.gpu, nice(gmax, 50), ' MHz', oc ? '#ff5a2e' : '#a78bfa', oc ? '#ffb23e' : '#c4b5fd');
   graph('g_bat', hist.bat, nice(Math.max(500, ...hist.bat) * 1.1, 250), ' mA', '#19e3a6', '#7cf5d0');
 }
-setInterval(() => { if (tab === 'stats' && !document.hidden) poll(); }, 1000);
+setInterval(() => {
+  if (tab !== 'stats' || document.hidden) return;
+  if (!canSpawn) { poll(); return; }
+  if (!streamId) statsStart();
+  else if (Date.now() - lastOk > 4000 && fails < 3) { fails = 3; liveView(); }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) statsStop(); });
 
 // ---- settings
 let saved = { ...DEF }, live = {}, psMode = '0', busy = false, filled = false;
@@ -733,7 +786,7 @@ $('save').onclick = async () => {
 $('undo').onclick = () => psFill();
 $('reset').onclick = async () => { if (await commit({ ...DEF }, 'Back to defaults.', `echo 0 > ${P}/ps_floor 2>/dev/null; `)) psFill(); };
 $('fsok').onclick = async () => { const r = await exec(`rm -f ${D}/failsafe`); if (!r.errno) $('failsafe').classList.add('hide'); };
-$('retry').onclick = async () => { if (await load()) poll(); };
+$('retry').onclick = async () => { if (await load()) statsStart(); };
 
 // ---- calibration: median of the last 2 s of uncovered readings becomes the floor
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -742,7 +795,7 @@ $('cal').onclick = async () => {
   const m = $('cal_msg'), b = $('cal');
   b.disabled = true; b.textContent = 'Calibrating…';
   m.textContent = 'Keep the top of the phone uncovered and still for 3 seconds.';
-  const r = await exec(`${PST} sample 3`, 8000);
+  const r = await run(`${PST} sample 3`, 8000);
   b.textContent = 'Calibrate'; toolView();
   const v = r.out.split('\n').map(Number).slice(10).filter(x => x > 20 && x < 4000);
   if (r.errno || v.length < 5) { m.textContent = `Couldn't read the sensor${r.err ? ': ' + r.err.trim() : ''}.`; return; }
@@ -776,9 +829,12 @@ async function testRead() {
   reading = true;
   const r = await exec(`${PST} read`, 2000);
   reading = false;
-  const raw = parseInt(r.out, 10);
   if (!testing) return;
-  if (r.errno || !(raw >= 0)) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
+  if (r.errno) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
+  testShow(parseInt(r.out, 10));
+}
+function testShow(raw) {
+  if (!(raw >= 0)) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
   $('raw').innerHTML = raw + '<small>raw</small>';
   const t = thdView(raw), st = $('ps_state');
   if (t) { if (raw >= t[0]) nearNow = true; else if (raw < t[1]) nearNow = false; st.textContent = nearNow ? 'NEAR' : 'FAR'; }
@@ -789,7 +845,18 @@ async function testRead() {
   m.style.left = Math.max(0, Math.min(100, 100 * (raw - f.min) / (f.max - f.min))) + '%';
   $('test_hint').textContent = t ? 'Cover the top of the phone with your hand, then take it away.' : 'Stock mode: the sensor hub picks the thresholds, so only the raw value shows.';
 }
+let testId = 0;
 async function testStart() {
+  if (canSpawn) {
+    const id = ++seq;
+    testId = id; testing = true; nearNow = false; testEnd = Date.now() + 29000;
+    $('test').textContent = 'Stop'; $('test_box').classList.remove('hide');
+    // the first ~0.3 s are 0 while the sensor powers up
+    const ok = spawnLines(`${PST} sample 30`, l => { const v = parseInt(l, 10); if (testId === id && testing && v > 0) testShow(v); },
+      () => { if (testId === id) testStop(); });
+    if (!ok) { testing = false; testId = 0; $('test_hint').textContent = 'Couldn\'t start the sensor.'; }
+    return;
+  }
   const r = await exec(`pkill -f 'pstool hold' ; setsid ${PST} hold 30 >/dev/null 2>&1 &`, 4000);
   if (r.errno) { $('test_hint').textContent = 'Couldn\'t start the sensor.'; return; }
   testing = true; nearNow = false; testEnd = Date.now() + 29000;
@@ -801,7 +868,8 @@ async function testStop() {
   testing = false; clearInterval(testT);
   $('test').textContent = 'Start'; $('dual_raw').classList.add('hide');
   $('test_hint').textContent = 'Stopped.';
-  await exec(`pkill -f 'pstool hold'`, 3000);
+  testId = 0;
+  await exec(`pkill -f 'pstool hold'; pkill -f 'pstool sample'`, 3000);
 }
 $('test').onclick = () => testing ? testStop() : testStart();
 document.addEventListener('visibilitychange', () => { if (document.hidden) testStop(); });
@@ -837,7 +905,7 @@ const demoOc = /oc=(\d)/.exec(location.search) ? /oc=(\d)/.exec(location.search)
 
 liveView();
 load();
-poll();
+statsStart();
 const start = document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`);
 if (start) start.click();
 if (DEMO && location.search.includes('test')) setTimeout(() => $('test').click(), 300);
