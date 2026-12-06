@@ -735,13 +735,35 @@ int charger_manager_get_prop_system_temp_level_max(void)
 
 	return pinfo->system_temp_level_max;
 }
+/* begonia: poxa.chg_ext swaps in milder hot-level input limits (Saikrishna1504 b83be36), off by default */
+static bool chg_ext;
+static const int chg_ext_dcp[] = { 1800000, 1800000, 1800000, 1800000, 1800000, 1800000, 1800000,
+	1800000, 1800000, 1800000, 1800000, 1800000, 1600000, 1500000, 1400000, 1200000 };
+static const int chg_ext_qc3[] = { 2700000, 2570000, 2400000, 2270000, 2120000, 1965000, 1820000,
+	1650000, 1500000, 1450000, 1400000, 1350000, 1300000, 1200000, 1100000, 1000000 };
+static const int chg_ext_qc2[] = { 1625000, 1625000, 1625000, 1625000, 1625000, 1525000, 1425000,
+	1325000, 1225000, 1175000, 1125000, 1075000, 1025000, 975000, 925000, 900000 };
+static const int chg_ext_pd[] = { 3000000, 2800000, 2600000, 2400000, 2200000, 2000000, 1800000,
+	1600000, 1600000, 1500000, 1450000, 1400000, 1300000, 1200000, 1100000, 1000000 };
+
+static int chg_icl(const int *dt, const int *ext, int lvl)
+{
+	/* the milder tables only fit begonia's 16-level DT tables */
+	if (chg_ext && pinfo->system_temp_level_max == ARRAY_SIZE(chg_ext_dcp) && lvl < ARRAY_SIZE(chg_ext_dcp))
+		return ext[lvl];
+	return dt[lvl];
+}
+
 void charger_manager_set_prop_system_temp_level(int temp_level)
 {
 	int thermal_icl_ua = 0;
-	struct dual_switch_charging_alg_data *swchgalg = pinfo->algorithm_data;
+	struct dual_switch_charging_alg_data *swchgalg;
 
-	if (pinfo == NULL)
+	if (pinfo == NULL || pinfo->usb_psy == NULL)
 		return ;
+	swchgalg = pinfo->algorithm_data;
+	if (temp_level < 0)
+		temp_level = 0;
 
 	if (temp_level > pinfo->system_temp_level_max)
 		pinfo->system_temp_level = pinfo->system_temp_level_max;
@@ -750,21 +772,19 @@ void charger_manager_set_prop_system_temp_level(int temp_level)
 
 	switch (pinfo->usb_psy->desc->type) {
 	case POWER_SUPPLY_TYPE_USB_HVDCP:
-		thermal_icl_ua = pinfo->thermal_mitigation_qc2[pinfo->system_temp_level];
+		thermal_icl_ua = chg_icl(pinfo->thermal_mitigation_qc2, chg_ext_qc2, pinfo->system_temp_level);
 		if (swchgalg->vbus_mv < HVDCP2P0_VOLATGE)
-			thermal_icl_ua = pinfo->thermal_mitigation_dcp[pinfo->system_temp_level];
+			thermal_icl_ua = chg_icl(pinfo->thermal_mitigation_dcp, chg_ext_dcp, pinfo->system_temp_level);
 		break;
 	case POWER_SUPPLY_TYPE_USB_HVDCP_3:
-		thermal_icl_ua =
-			pinfo->thermal_mitigation_qc3[pinfo->system_temp_level];
+		thermal_icl_ua = chg_icl(pinfo->thermal_mitigation_qc3, chg_ext_qc3, pinfo->system_temp_level);
 		break;
 	case POWER_SUPPLY_TYPE_USB_PD:
-			thermal_icl_ua =
-					pinfo->thermal_mitigation_pd_base[pinfo->system_temp_level];
+		thermal_icl_ua = chg_icl(pinfo->thermal_mitigation_pd_base, chg_ext_pd, pinfo->system_temp_level);
 		break;
 	case POWER_SUPPLY_TYPE_USB_DCP:
 	default:
-		thermal_icl_ua = pinfo->thermal_mitigation_dcp[pinfo->system_temp_level];
+		thermal_icl_ua = chg_icl(pinfo->thermal_mitigation_dcp, chg_ext_dcp, pinfo->system_temp_level);
 		break;
 	}
 
@@ -776,6 +796,25 @@ void charger_manager_set_prop_system_temp_level(int temp_level)
 
 	_charger_manager_set_input_current_limit(pinfo, TOTAL_CHARGER, thermal_icl_ua);
 }
+
+static int chg_ext_set(const char *val, const struct kernel_param *kp)
+{
+	int ret = param_set_bool(val, kp);
+
+	/* re-apply the current level so the switch takes effect while plugged in */
+	if (!ret && pinfo && pinfo->thermal_mitigation_dcp)
+		charger_manager_set_prop_system_temp_level(pinfo->system_temp_level);
+	return ret;
+}
+
+static const struct kernel_param_ops chg_ext_ops = {
+	.set = chg_ext_set,
+	.get = param_get_bool,
+};
+
+#undef MODULE_PARAM_PREFIX
+#define MODULE_PARAM_PREFIX "poxa."
+module_param_cb(chg_ext, &chg_ext_ops, &chg_ext, 0644);
 int charger_manager_check_ra_detected(void)
 {
 	if (pinfo == NULL)
