@@ -5,130 +5,363 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PoxaSuzaku Manager</title>
 <style>
-:root { color-scheme: light dark; --bg:#fff; --fg:#1b1b1f; --mut:#6b6b75; --card:#f3f2f7; --acc:#d9480f; --warn:#b00020; }
-@media (prefers-color-scheme: dark) { :root { --bg:#111114; --fg:#ececf1; --mut:#9a9aa6; --card:#1d1d22; --acc:#ff7a3d; --warn:#ff6b6b; } }
-* { box-sizing: border-box; }
-body { margin:0; padding:calc(16px + env(safe-area-inset-top)) 16px 32px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
-h1 { font-size:22px; margin:4px 0 2px; }
-.sub { color:var(--mut); font-size:13px; margin-bottom:16px; word-break:break-all; }
-.card { background:var(--card); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
-.row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.t { font-weight:600; }
-.d { color:var(--mut); font-size:13px; margin-top:4px; }
-.na { color:var(--warn); font-size:13px; margin-top:6px; display:none; }
-.off .na { display:block; }
-.off .ctl { opacity:.4; pointer-events:none; }
-input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:0 0 48px; width:48px; height:28px; margin:0; border-radius:14px; background:var(--mut); position:relative; transition:background .2s; }
-input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .2s; }
-input[type=checkbox]:checked { background:var(--acc); }
-input[type=checkbox]:checked::after { left:23px; }
+:root {
+  --bg:#0b0a1f; --bg2:#13112e; --line:#2a2650; --fg:#f2f0ff; --mut:#8d89b3;
+  --fire:#ff5a2e; --amber:#ffb23e; --mint:#19e3a6; --sky:#5ab8ff; --warn:#ff4d6d;
+  --mono: ui-monospace, "Kode Mono", "JetBrains Mono", "Roboto Mono", "Droid Sans Mono", monospace;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; background:var(--bg); color:var(--fg); }
+body {
+  font:14px/1.5 var(--mono);
+  padding:calc(18px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));
+  background-image:
+    radial-gradient(600px 300px at 110% -10%, rgba(255,90,46,.22), transparent 70%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:auto, 24px 24px, 24px 24px;
+  background-attachment:fixed;
+}
+header { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.logo { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:18px;
+  background:linear-gradient(135deg, var(--fire), var(--amber)); color:#1a0b05; }
+header .t1 { font-weight:800; font-size:17px; letter-spacing:.04em; }
+header .t2 { color:var(--mut); font-size:12px; }
+.tab { display:none; animation:in .25s ease; }
+.tab.on { display:block; }
+@keyframes in { from { transform:translateY(8px); } to { transform:none; } }
+.kicker { color:var(--mut); font-size:11px; letter-spacing:.18em; text-transform:uppercase; margin:6px 2px 8px; }
+h2 { font-size:30px; line-height:1.1; margin:0 2px 16px; font-weight:800; letter-spacing:-.01em; }
+h2 span { background:linear-gradient(90deg, var(--fire), var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.card { background:rgba(19,17,46,.85); border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:12px; position:relative; overflow:hidden; }
+.lbl { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut); display:flex; justify-content:space-between; align-items:center; }
+.big { font-size:34px; font-weight:800; line-height:1.1; margin-top:6px; }
+.big small { font-size:14px; color:var(--mut); font-weight:400; margin-left:4px; }
+.pill { font-size:11px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); color:var(--mut); letter-spacing:.06em; }
+.pill.hot { background:var(--fire); border-color:var(--fire); color:#1a0b05; font-weight:700; }
+.pill.ok { background:var(--mint); border-color:var(--mint); color:#04231a; font-weight:700; }
+canvas { display:block; width:100%; height:84px; margin-top:10px; }
+.kv { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:12px; }
+.kv div { border-top:1px dashed var(--line); padding-top:8px; }
+.kv b { display:block; font-size:16px; }
+.kv span { color:var(--mut); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.bars { margin-top:12px; display:grid; gap:8px; }
+.bar { display:grid; grid-template-columns:86px 1fr 74px; gap:10px; align-items:center; font-size:12px; }
+.bar i { height:8px; border-radius:4px; background:var(--line); position:relative; overflow:hidden; }
+.bar i::after { content:""; position:absolute; inset:0; width:var(--w,0%); border-radius:4px; background:linear-gradient(90deg, var(--fire), var(--amber)); transition:width .4s; }
+.bar em { font-style:normal; text-align:right; color:var(--mut); }
+.batt { height:14px; border-radius:7px; background:var(--line); margin-top:12px; overflow:hidden; }
+.batt i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--mint), #7cf5d0); transition:width .5s; }
+.row { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .row > div { min-width:0; }
-select, input[type=number] { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--mut); border-radius:8px; padding:6px 8px; }
-input[type=number] { width:80px; }
-.grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:10px; }
-.hide { display:none; }
-button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:12px; width:100%; background:var(--acc); color:#fff; }
-#msg { text-align:center; color:var(--mut); font-size:13px; min-height:20px; margin-top:8px; }
-#failsafe { border:1px solid var(--warn); }
-#failsafe button { background:transparent; color:var(--warn); padding:6px; margin-top:6px; }
+.st { font-weight:700; font-size:15px; }
+.d { color:var(--mut); font-size:12px; margin-top:4px; }
+.na { color:var(--warn); font-size:12px; margin-top:8px; display:none; }
+.off .na { display:block; }
+.off .ctl { opacity:.35; pointer-events:none; }
+input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:0 0 52px; width:52px; height:30px; margin:2px 0 0; border-radius:15px;
+  background:var(--line); position:relative; transition:background .2s; border:1px solid #3a3570; }
+input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--mut); transition:left .2s, background .2s; }
+input[type=checkbox]:checked { background:linear-gradient(90deg, var(--fire), var(--amber)); border-color:transparent; }
+input[type=checkbox]:checked::after { left:25px; background:#fff; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:4px; }
+.seg button { font:inherit; font-size:12px; color:var(--mut); background:none; border:0; border-radius:10px; padding:9px 4px; }
+.seg button.on { background:var(--fg); color:var(--bg); font-weight:700; }
+.grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:12px; font-size:13px; }
+.hide { display:none !important; }
+input[type=number] { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:7px 10px; width:90px; text-align:right; }
+.btn { font:inherit; font-weight:700; letter-spacing:.06em; border:0; border-radius:99px; padding:14px; width:100%; color:#1a0b05;
+  background:linear-gradient(90deg, var(--fire), var(--amber)); box-shadow:0 8px 24px rgba(255,90,46,.25); }
+#msg { text-align:center; color:var(--mut); font-size:12px; min-height:18px; margin-top:10px; }
+#failsafe { border-color:var(--warn); }
+#failsafe .btn { background:none; box-shadow:none; color:var(--warn); border:1px solid var(--warn); padding:8px; margin-top:10px; }
+.hero { text-align:center; padding:26px 8px 8px; }
+.hero .mark { font-size:44px; font-weight:800; letter-spacing:.02em; line-height:1; }
+.hero .mark span { display:block; background:linear-gradient(90deg, var(--fire), var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero p { color:var(--mut); margin:14px 0 0; }
+.cursor::after { content:"_"; animation:blink 1s steps(1) infinite; color:var(--mint); }
+@keyframes blink { 50% { opacity:0; } }
+.credits h3 { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--mut); margin:14px 0 6px; font-weight:400; }
+.credits h3:first-child { margin-top:0; }
+.credit { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); }
+.credit:last-child { border-bottom:0; }
+.credit b { font-weight:700; }
+.credit span { color:var(--mut); text-align:right; }
+nav { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:9;
+  display:flex; gap:4px; padding:6px; border-radius:99px; background:rgba(19,17,46,.82); border:1px solid var(--line);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 12px 36px rgba(0,0,0,.45); }
+nav button { font:inherit; font-size:12px; letter-spacing:.06em; color:var(--mut); background:none; border:0; border-radius:99px;
+  padding:10px 16px; display:flex; align-items:center; gap:7px; transition:background .2s, color .2s; }
+nav button svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+nav button.on { background:linear-gradient(90deg, var(--fire), var(--amber)); color:#1a0b05; font-weight:700; }
 </style>
 </head>
 <body>
-<h1>PoxaSuzaku Manager</h1>
-<div class="sub" id="kver">…</div>
+<header>
+  <div class="logo">P</div>
+  <div><div class="t1">POXASUZAKU</div><div class="t2" id="kver">kernel manager</div></div>
+</header>
 
-<div class="card hide" id="failsafe">
-  <div class="t">Failsafe</div>
-  <div class="d" id="fstext"></div>
-  <button id="fsok">Dismiss</button>
-</div>
+<!-- STATS -->
+<section class="tab on" id="t_stats">
+  <div class="kicker">Live, every second</div>
+  <h2>Device <span>stats.</span></h2>
 
-<div class="card" id="c_gpu_oc">
-  <div class="row ctl">
-    <div><div class="t">GPU overclock</div>
-      <div class="d">850 MHz instead of 806 MHz. Not every chip is stable at this speed. If the phone restarts within 2 minutes of turning it on, it is switched off again at the next boot.</div></div>
-    <input type="checkbox" id="gpu_oc">
+  <div class="card">
+    <div class="lbl">CPU <span class="pill" id="cpu_temp">-- °C</span></div>
+    <div class="big" id="cpu_use">--<small>% load</small></div>
+    <canvas id="g_cpu"></canvas>
+    <div class="bars" id="clusters"></div>
   </div>
-  <div class="na">This kernel has no GPU OC switch.</div>
-</div>
 
-<div class="card" id="c_ps_mode">
-  <div class="ctl">
-    <div class="row">
-      <div><div class="t">Proximity thresholds</div>
-        <div class="d">Only change this if the screen stays off in calls or AOD hides itself. Applies the next time the sensor turns on.</div></div>
-    </div>
-    <div class="grid">
-      <span>Mode</span>
-      <select id="ps_mode">
-        <option value="0">Stock (sensor hub)</option>
-        <option value="1">Fixed</option>
-        <option value="2">Adaptive</option>
-      </select>
-    </div>
-    <div class="grid hide" id="g_fixed">
-      <span>Near at</span><input type="number" id="ps_fixed_near" min="1" max="4000">
-      <span>Far below</span><input type="number" id="ps_fixed_far" min="1" max="4000">
-    </div>
-    <div class="grid hide" id="g_adapt">
-      <span>Near margin</span><input type="number" id="ps_near_margin" min="1" max="500">
-      <span>Far margin</span><input type="number" id="ps_far_margin" min="1" max="500">
-      <span>Learned floor</span><span id="ps_floor">–</span>
+  <div class="card">
+    <div class="lbl">GPU <span class="pill" id="gpu_oc_pill">806 MHz max</span></div>
+    <div class="big" id="gpu_freq">--<small>MHz</small></div>
+    <canvas id="g_gpu"></canvas>
+    <div class="kv">
+      <div><span>Load</span><b id="gpu_load">--</b></div>
+      <div><span>Mali-G76 MC4</span><b>Helio G90T</b></div>
     </div>
   </div>
-  <div class="na">This kernel has no proximity switch.</div>
-</div>
 
-<div class="card" id="c_aal">
-  <div class="row ctl">
-    <div><div class="t">AAL idle skip</div>
-      <div class="d">Skips the display contrast service's wakeups while the screen content doesn't change. Saves CPU; on by default.</div></div>
-    <input type="checkbox" id="aal_idle_skip">
+  <div class="card">
+    <div class="lbl">Battery <span class="pill" id="bat_status">--</span></div>
+    <div class="big" id="bat_cap">--<small>%</small></div>
+    <div class="batt"><i id="bat_bar"></i></div>
+    <canvas id="g_bat"></canvas>
+    <div class="kv">
+      <div><span>Current</span><b id="bat_cur">--</b></div>
+      <div><span>Temperature</span><b id="bat_temp">--</b></div>
+      <div><span>Voltage</span><b id="bat_volt">--</b></div>
+      <div><span>Capacity</span><b id="bat_full">--</b></div>
+      <div><span>Cycles</span><b id="bat_cyc">--</b></div>
+      <div><span>Uptime</span><b id="uptime">--</b></div>
+    </div>
   </div>
-  <div class="na">This kernel has no AAL idle skip.</div>
-</div>
+</section>
 
-<button id="save">Save and apply</button>
-<div id="msg"></div>
+<!-- SETTINGS -->
+<section class="tab" id="t_settings">
+  <div class="kicker">Kernel switches</div>
+  <h2>Tune it <span>your way.</span></h2>
+
+  <div class="card hide" id="failsafe">
+    <div class="st">Failsafe tripped</div>
+    <div class="d" id="fstext"></div>
+    <button class="btn" id="fsok">Dismiss</button>
+  </div>
+
+  <div class="card" id="c_gpu_oc">
+    <div class="row ctl">
+      <div><div class="st">GPU overclock</div>
+        <div class="d">850 MHz instead of 806 MHz. Not every chip is stable at this speed. If the phone restarts within 2 minutes of turning it on, it's switched off again at the next boot.</div></div>
+      <input type="checkbox" id="gpu_oc">
+    </div>
+    <div class="na">This kernel has no GPU OC switch.</div>
+  </div>
+
+  <div class="card" id="c_ps_mode">
+    <div class="ctl">
+      <div class="st">Proximity thresholds</div>
+      <div class="d">Only change this if the screen stays off in calls or AOD hides itself. Applies the next time the sensor turns on.</div>
+      <div class="seg" id="ps_seg">
+        <button data-v="0">Stock</button><button data-v="1">Fixed</button><button data-v="2">Adaptive</button>
+      </div>
+      <div class="grid hide" id="g_fixed">
+        <span>Near at</span><input type="number" id="ps_fixed_near" min="1" max="4000">
+        <span>Far below</span><input type="number" id="ps_fixed_far" min="1" max="4000">
+      </div>
+      <div class="grid hide" id="g_adapt">
+        <span>Near margin</span><input type="number" id="ps_near_margin" min="1" max="500">
+        <span>Far margin</span><input type="number" id="ps_far_margin" min="1" max="500">
+        <span>Learned floor</span><b id="ps_floor">–</b>
+      </div>
+    </div>
+    <div class="na">This kernel has no proximity switch.</div>
+  </div>
+
+  <div class="card" id="c_aal">
+    <div class="row ctl">
+      <div><div class="st">AAL idle skip</div>
+        <div class="d">Skips the display contrast service's wakeups while the screen content doesn't change. Saves CPU; on by default.</div></div>
+      <input type="checkbox" id="aal_idle_skip">
+    </div>
+    <div class="na">This kernel has no AAL idle skip.</div>
+  </div>
+
+  <button class="btn" id="save">SAVE AND APPLY</button>
+  <div id="msg"></div>
+</section>
+
+<!-- ABOUT -->
+<section class="tab" id="t_about">
+  <div class="hero">
+    <div class="mark">POXA<span>SUZAKU</span></div>
+    <p class="cursor">a kernel for begonia, rising from the ashes</p>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Created by</div>
+    <div class="big" style="font-size:24px">mappazinho</div>
+    <div class="d">Redmi Note 8 Pro (begonia), Helio G90T, Linux 4.14</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Builds</div>
+    <div class="kv">
+      <div><span>Kernel</span><b id="k_rel">--</b></div>
+      <div><span>Kernel built</span><b id="k_date">--</b></div>
+      <div><span>Manager</span><b id="m_ver">--</b></div>
+      <div><span>Manager built</span><b id="m_date">--</b></div>
+    </div>
+  </div>
+
+  <div class="card credits">
+    <h3>Base</h3>
+    <div class="credit"><b>Suzaku kernel</b><span>wuxinG90</span></div>
+    <div class="credit"><b>Power kernel</b><span>Sai Krishna</span></div>
+    <h3>Ported fixes and changes</h3>
+    <div class="credit"><b>NoVA kernel</b><span>Wahid7852</span></div>
+    <div class="credit"><b>POX kernel</b><span>txorav</span></div>
+    <div class="credit"><b>Further fixes</b><span>methylphetamine</span></div>
+  </div>
+</section>
+
+<nav>
+  <button data-t="stats" class="on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Stats</button>
+  <button data-t="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+  <button data-t="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>About</button>
+</nav>
 
 <script>
 const MOD = '/data/adb/modules/poxasuzaku';
 const D = '/data/adb/poxa';
 const P = '/sys/module/poxa/parameters';
+const DEMO = typeof ksu === 'undefined';
 let seq = 0;
+const $ = id => document.getElementById(id);
 
 function exec(cmd) {
+  if (DEMO) return Promise.resolve({ errno: 0, out: demo(cmd), err: '' });
   return new Promise(res => {
-    if (typeof ksu === 'undefined') return res({ errno: 1, out: '', err: 'no ksu' });
     const cb = 'poxa_cb' + (seq++);
     window[cb] = (errno, out, err) => { delete window[cb]; res({ errno, out: out || '', err: err || '' }); };
     ksu.exec(cmd, '{}', cb);
   });
 }
-const $ = id => document.getElementById(id);
-const msg = t => { $('msg').textContent = t; };
 
-function psView() {
-  const m = $('ps_mode').value;
-  $('g_fixed').classList.toggle('hide', m !== '1');
-  $('g_adapt').classList.toggle('hide', m !== '2');
+// ---- tabs
+let tab = 'stats';
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't_' + tab));
+  window.scrollTo(0, 0);
+  if (tab === 'stats') poll();
+});
+
+// ---- graphs
+const hist = { cpu: [], gpu: [], bat: [] };
+function graph(id, data, max, c1, c2) {
+  const cv = $(id), r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * r) { cv.width = w * r; cv.height = h * r; }
+  const x = cv.getContext('2d');
+  x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(141,137,179,.15)'; x.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, h * i / 4); x.lineTo(w, h * i / 4); x.stroke(); }
+  if (data.length < 2) return;
+  const n = 60, step = w / (n - 1), off = n - data.length;
+  const pt = (v, i) => [(i + off) * step, h - 3 - Math.max(0, Math.min(1, v / max)) * (h - 6)];
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  x.beginPath(); data.forEach((v, i) => { const [a, b] = pt(v, i); i ? x.lineTo(a, b) : x.moveTo(a, b); });
+  x.strokeStyle = g; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
+  x.lineTo(w, h); x.lineTo(off * step, h); x.closePath();
+  const f = x.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c1 + '55'); f.addColorStop(1, c1 + '00');
+  x.fillStyle = f; x.fill();
 }
+const push = (a, v) => { a.push(v); if (a.length > 60) a.shift(); };
+
+// ---- stats
+let lastCpu = null, polling = false;
+const names = { '0': 'A55 ×6', '6': 'A76 ×2' };
+async function poll() {
+  if (polling) return; polling = true;
+  const r = await exec(`sh ${MOD}/stats.sh`);
+  polling = false;
+  const o = r.out, kv = {};
+  o.split('\n').forEach(l => { const i = l.indexOf(' '); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1).trim(); });
+  // CPU load from /proc/stat deltas
+  const c = (kv.cpu || '').split(/\s+/).map(Number);
+  if (c.length >= 7) {
+    const idle = c[3] + c[4], tot = c.slice(0, 8).reduce((a, b) => a + (b || 0), 0);
+    if (lastCpu) {
+      const dt = tot - lastCpu[1], u = dt > 0 ? Math.round(100 * (1 - (idle - lastCpu[0]) / dt)) : 0;
+      $('cpu_use').innerHTML = u + '<small>% load</small>'; push(hist.cpu, u);
+    }
+    lastCpu = [idle, tot];
+  }
+  const pol = o.split('\n').filter(l => l.startsWith('pol '));
+  $('clusters').innerHTML = pol.map(l => {
+    const [, id, cur, max] = l.split(/\s+/);
+    const w = Math.round(100 * cur / max);
+    return `<div class="bar"><span>${names[id] || 'cpu' + id}</span><i style="--w:${w}%"></i><em>${(cur / 1000).toFixed(0)} MHz</em></div>`;
+  }).join('');
+  if (kv.cputemp) $('cpu_temp').textContent = (kv.cputemp / 1000).toFixed(1) + ' °C';
+  // GPU
+  const gf = /g_cur_opp_freq = (\d+)/.exec(o), gl = /gpu_loading = (\d+)/.exec(o);
+  const oc = kv.gpuoc === 'Y', gmax = oc ? 850 : 806;
+  const pill = $('gpu_oc_pill'); pill.textContent = oc ? 'OC · 850 MHz' : '806 MHz max'; pill.classList.toggle('hot', oc);
+  if (gf) { const m = Math.round(gf[1] / 1000); $('gpu_freq').innerHTML = m + '<small>MHz</small>'; push(hist.gpu, m); }
+  if (gl) $('gpu_load').textContent = gl[1] + ' %';
+  // battery
+  if (kv.bat_capacity) { $('bat_cap').innerHTML = kv.bat_capacity + '<small>%</small>'; $('bat_bar').style.width = kv.bat_capacity + '%'; }
+  if (kv.bat_status) { const s = $('bat_status'); s.textContent = kv.bat_status; s.classList.toggle('ok', kv.bat_status === 'Charging' || kv.bat_status === 'Full'); }
+  if (kv.bat_current_now) {
+    let ma = Number(kv.bat_current_now); if (Math.abs(ma) > 20000) ma = ma / 1000;
+    $('bat_cur').textContent = Math.round(ma) + ' mA'; push(hist.bat, Math.abs(ma));
+  }
+  if (kv.bat_temp) $('bat_temp').textContent = (kv.bat_temp / 10).toFixed(1) + ' °C';
+  if (kv.bat_voltage_now) { let v = Number(kv.bat_voltage_now); v = v > 100000 ? v / 1e6 : v / 1000; $('bat_volt').textContent = v.toFixed(2) + ' V'; }
+  if (kv.bat_charge_full) $('bat_full').textContent = Math.round(kv.bat_charge_full / 1000) + ' mAh';
+  if (kv.bat_cycle_count) $('bat_cyc').textContent = kv.bat_cycle_count;
+  if (kv.uptime) { const s = +kv.uptime, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); $('uptime').textContent = h + 'h ' + m + 'm'; }
+  graph('g_cpu', hist.cpu, 100, '#ff5a2e', '#ffb23e');
+  graph('g_gpu', hist.gpu, gmax, '#5ab8ff', '#19e3a6');
+  graph('g_bat', hist.bat, Math.max(500, ...hist.bat) * 1.15, '#19e3a6', '#7cf5d0');
+}
+setInterval(() => { if (tab === 'stats' && !document.hidden) poll(); }, 1000);
+
+// ---- settings
+let psMode = '0';
+function psView() {
+  document.querySelectorAll('#ps_seg button').forEach(b => b.classList.toggle('on', b.dataset.v === psMode));
+  $('g_fixed').classList.toggle('hide', psMode !== '1');
+  $('g_adapt').classList.toggle('hide', psMode !== '2');
+}
+document.querySelectorAll('#ps_seg button').forEach(b => b.onclick = () => { psMode = b.dataset.v; psView(); });
+const msg = t => { $('msg').textContent = t; };
+const split = t => { const s = {}; t.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) s[x.slice(0, i)] = x.slice(i + 1).trim(); }); return s; };
 
 async function load() {
   const r = await exec(
     `uname -r; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
     `for f in gpu_oc ps_mode ps_floor; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
-    `ls /sys/module/*/parameters/aal_idle_skip >/dev/null 2>&1 && echo aal=1; echo @; cat ${D}/failsafe 2>/dev/null`);
-  const [kv, conf, live, fs] = r.out.split('@\n').concat(['', '', '']);
-  $('kver').textContent = 'Kernel ' + kv.trim();
-  const s = {}, l = {};
-  conf.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) s[x.slice(0, i)] = x.slice(i + 1).trim(); });
-  live.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) l[x.slice(0, i)] = x.slice(i + 1).trim(); });
+    `ls /sys/module/*/parameters/aal_idle_skip >/dev/null 2>&1 && echo aal=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; ` +
+    `uname -v; echo @; cat ${MOD}/module.prop`);
+  const [kv, conf, live, fs, kbuild, mprop] = r.out.split('@\n').concat(['', '', '', '', '']);
+  $('kver').textContent = kv.trim() || 'kernel manager';
+  $('k_rel').textContent = kv.trim().replace(/^4\.14\.\d+/, '4.14') || '--';
+  const kd = /\w{3} (\w{3}) +(\d+) [\d:]+ \w+ (\d{4})/.exec(kbuild);
+  $('k_date').textContent = kd ? `${kd[2]} ${kd[1]} ${kd[3]}` : (kbuild.trim() || '--');
+  const mp = split(mprop);
+  $('m_ver').textContent = mp.version || '--';
+  $('m_date').textContent = mp.builddate || 'dev build';
+  const s = split(conf), l = split(live);
   $('c_gpu_oc').classList.toggle('off', !('gpu_oc' in l));
   $('c_ps_mode').classList.toggle('off', !('ps_mode' in l));
   $('c_aal').classList.toggle('off', !('aal' in l));
   $('gpu_oc').checked = s.gpu_oc === '1';
-  $('ps_mode').value = s.ps_mode || '0';
+  psMode = s.ps_mode || '0';
   for (const k of ['ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin']) $(k).value = s[k] || '';
   $('aal_idle_skip').checked = s.aal_idle_skip !== '0';
   $('ps_floor').textContent = l.ps_floor && l.ps_floor !== '0' ? l.ps_floor : 'not learned yet';
@@ -146,10 +379,10 @@ $('save').onclick = async () => {
   let lines;
   try {
     const near = num('ps_fixed_near', 1, 4000), far = num('ps_fixed_far', 1, 4000);
-    if ($('ps_mode').value === '1' && far >= near) throw new Error('Far must be below Near');
+    if (psMode === '1' && far >= near) throw new Error('Far must be below Near');
     lines = [
       'gpu_oc=' + ($('gpu_oc').checked ? 1 : 0),
-      'ps_mode=' + parseInt($('ps_mode').value, 10),
+      'ps_mode=' + parseInt(psMode, 10),
       'ps_fixed_near=' + near,
       'ps_fixed_far=' + far,
       'ps_near_margin=' + num('ps_near_margin', 1, 500),
@@ -162,8 +395,27 @@ $('save').onclick = async () => {
   load();
 };
 $('fsok').onclick = async () => { await exec(`rm -f ${D}/failsafe`); $('failsafe').classList.add('hide'); };
-$('ps_mode').onchange = psView;
+
+// ---- demo data when opened outside KernelSU/APatch (browser preview)
+let dt = 0;
+function demo(cmd) {
+  if (cmd.includes('stats.sh')) {
+    dt++; const u = 30 + 25 * Math.sin(dt / 4) + 10 * Math.random(), w = 1000 + dt * 100;
+    return `cpu ${Math.round(w * u / 100)} 0 ${Math.round(w * 0.05)} ${Math.round(w * (1 - u / 100))} 0 0 0 0\n` +
+      `pol 0 ${[1100000, 1400000, 1800000][dt % 3]} 2000000 0 1 2 3 4 5\npol 6 ${[1200000, 1650000, 2050000][dt % 3]} 2050000 6 7\n` +
+      `cputemp ${42000 + dt % 5 * 300}\ng_cur_opp_idx = 3, g_cur_opp_freq = ${[564000, 662000, 806000, 850000][dt % 4]}, x\ngpu_loading = ${Math.round(40 + 30 * Math.sin(dt / 3))}\n` +
+      `gpuoc Y\nbat_capacity 76\nbat_status Discharging\nbat_temp 312\nbat_current_now ${-(420 + Math.round(120 * Math.sin(dt / 2)))}\n` +
+      `bat_voltage_now 3987000\nbat_charge_full 4387000\nbat_cycle_count 214\nuptime ${7000 + dt}\n`;
+  }
+  if (cmd.startsWith('uname -r')) return '4.14.356-PoxaSuzaku\n@\ngpu_oc=1\nps_mode=2\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\naal_idle_skip=1\n@\n' +
+    'gpu_oc=Y\nps_mode=2\nps_floor=137\naal=1\n@\n@\n#1 SMP PREEMPT Sat Dec 6 14:20:11 UTC 2026\n@\nid=poxasuzaku\nversion=v2\nbuilddate=6 Dec 2026\n';
+  return '';
+}
+
 load();
+poll();
+const start = document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`);
+if (start) start.click();
 </script>
 </body>
 </html>

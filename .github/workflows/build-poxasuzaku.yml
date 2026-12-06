@@ -191,6 +191,7 @@ jobs:
         Z=PoxaSuzaku-Manager-$V-$(date -u +%Y%m%d)-${GITHUB_SHA::8}
         if grep -rl $'\r' poxa-manager; then echo '::error::CRLF in the module'; exit 1; fi
         for f in poxa-manager/*.sh; do sh -n "$f"; done
+        sed -i "s/^builddate=.*/builddate=$(date -u '+%-d %b %Y')/" poxa-manager/module.prop
         (cd poxa-manager && zip -qr9 ../$Z.zip .)
         sha256sum $Z.zip
         echo "ZIP=$Z" >> $GITHUB_ENV
