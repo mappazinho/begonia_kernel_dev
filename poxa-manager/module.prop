@@ -1,0 +1,6 @@
+id=poxasuzaku
+name=PoxaSuzaku Manager
+version=v1
+versionCode=1
+author=PoxaSuzaku
+description=Switches for the PoxaSuzaku kernel: GPU overclock, proximity threshold mode, AAL idle skip. Open the module's WebUI to change them.

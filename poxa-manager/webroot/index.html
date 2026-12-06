@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PoxaSuzaku Manager</title>
+<style>
+:root { color-scheme: light dark; --bg:#fff; --fg:#1b1b1f; --mut:#6b6b75; --card:#f3f2f7; --acc:#d9480f; --warn:#b00020; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111114; --fg:#ececf1; --mut:#9a9aa6; --card:#1d1d22; --acc:#ff7a3d; --warn:#ff6b6b; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:calc(16px + env(safe-area-inset-top)) 16px 32px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
+h1 { font-size:22px; margin:4px 0 2px; }
+.sub { color:var(--mut); font-size:13px; margin-bottom:16px; word-break:break-all; }
+.card { background:var(--card); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.t { font-weight:600; }
+.d { color:var(--mut); font-size:13px; margin-top:4px; }
+.na { color:var(--warn); font-size:13px; margin-top:6px; display:none; }
+.off .na { display:block; }
+.off .ctl { opacity:.4; pointer-events:none; }
+input[type=checkbox] { width:44px; height:24px; accent-color:var(--acc); }
+select, input[type=number] { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--mut); border-radius:8px; padding:6px 8px; }
+input[type=number] { width:80px; }
+.grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:10px; }
+.hide { display:none; }
+button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:12px; width:100%; background:var(--acc); color:#fff; }
+#msg { text-align:center; color:var(--mut); font-size:13px; min-height:20px; margin-top:8px; }
+#failsafe { border:1px solid var(--warn); }
+#failsafe button { background:transparent; color:var(--warn); padding:6px; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>PoxaSuzaku Manager</h1>
+<div class="sub" id="kver">…</div>
+
+<div class="card hide" id="failsafe">
+  <div class="t">Failsafe</div>
+  <div class="d" id="fstext"></div>
+  <button id="fsok">Dismiss</button>
+</div>
+
+<div class="card" id="c_gpu_oc">
+  <div class="row ctl">
+    <div><div class="t">GPU overclock</div>
+      <div class="d">850 MHz instead of 806 MHz. Not every chip is stable at this speed. If the phone restarts within 2 minutes of turning it on, it is switched off again at the next boot.</div></div>
+    <input type="checkbox" id="gpu_oc">
+  </div>
+  <div class="na">This kernel has no GPU OC switch.</div>
+</div>
+
+<div class="card" id="c_ps_mode">
+  <div class="ctl">
+    <div class="row">
+      <div><div class="t">Proximity thresholds</div>
+        <div class="d">Only change this if the screen stays off in calls or AOD hides itself. Applies the next time the sensor turns on.</div></div>
+    </div>
+    <div class="grid">
+      <span>Mode</span>
+      <select id="ps_mode">
+        <option value="0">Stock (sensor hub)</option>
+        <option value="1">Fixed</option>
+        <option value="2">Adaptive</option>
+      </select>
+    </div>
+    <div class="grid hide" id="g_fixed">
+      <span>Near at</span><input type="number" id="ps_fixed_near" min="1" max="4000">
+      <span>Far below</span><input type="number" id="ps_fixed_far" min="1" max="4000">
+    </div>
+    <div class="grid hide" id="g_adapt">
+      <span>Near margin</span><input type="number" id="ps_near_margin" min="1" max="500">
+      <span>Far margin</span><input type="number" id="ps_far_margin" min="1" max="500">
+      <span>Learned floor</span><span id="ps_floor">–</span>
+    </div>
+  </div>
+  <div class="na">This kernel has no proximity switch.</div>
+</div>
+
+<div class="card" id="c_aal">
+  <div class="row ctl">
+    <div><div class="t">AAL idle skip</div>
+      <div class="d">Skips the display contrast service's wakeups while the screen content doesn't change. Saves CPU; on by default.</div></div>
+    <input type="checkbox" id="aal_idle_skip">
+  </div>
+  <div class="na">This kernel has no AAL idle skip.</div>
+</div>
+
+<button id="save">Save and apply</button>
+<div id="msg"></div>
+
+<script>
+const MOD = '/data/adb/modules/poxasuzaku';
+const D = '/data/adb/poxa';
+const P = '/sys/module/poxa/parameters';
+let seq = 0;
+
+function exec(cmd) {
+  return new Promise(res => {
+    if (typeof ksu === 'undefined') return res({ errno: 1, out: '', err: 'no ksu' });
+    const cb = 'poxa_cb' + (seq++);
+    window[cb] = (errno, out, err) => { delete window[cb]; res({ errno, out: out || '', err: err || '' }); };
+    ksu.exec(cmd, '{}', cb);
+  });
+}
+const $ = id => document.getElementById(id);
+const msg = t => { $('msg').textContent = t; };
+
+function psView() {
+  const m = $('ps_mode').value;
+  $('g_fixed').classList.toggle('hide', m !== '1');
+  $('g_adapt').classList.toggle('hide', m !== '2');
+}
+
+async function load() {
+  const r = await exec(
+    `uname -r; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
+    `for f in gpu_oc ps_mode ps_floor; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
+    `ls /sys/module/*/parameters/aal_idle_skip >/dev/null 2>&1 && echo aal=1; echo @; cat ${D}/failsafe 2>/dev/null`);
+  const [kv, conf, live, fs] = r.out.split('@\n').concat(['', '', '']);
+  $('kver').textContent = 'Kernel ' + kv.trim();
+  const s = {}, l = {};
+  conf.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) s[x.slice(0, i)] = x.slice(i + 1).trim(); });
+  live.split('\n').forEach(x => { const i = x.indexOf('='); if (i > 0) l[x.slice(0, i)] = x.slice(i + 1).trim(); });
+  $('c_gpu_oc').classList.toggle('off', !('gpu_oc' in l));
+  $('c_ps_mode').classList.toggle('off', !('ps_mode' in l));
+  $('c_aal').classList.toggle('off', !('aal' in l));
+  $('gpu_oc').checked = s.gpu_oc === '1';
+  $('ps_mode').value = s.ps_mode || '0';
+  for (const k of ['ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin']) $(k).value = s[k] || '';
+  $('aal_idle_skip').checked = s.aal_idle_skip !== '0';
+  $('ps_floor').textContent = l.ps_floor && l.ps_floor !== '0' ? l.ps_floor : 'not learned yet';
+  if (fs.trim()) { $('fstext').textContent = fs.trim(); $('failsafe').classList.remove('hide'); }
+  psView();
+}
+
+function num(id, lo, hi) {
+  const v = parseInt($(id).value, 10);
+  if (!(v >= lo && v <= hi)) throw new Error($(id).previousElementSibling.textContent + ` must be ${lo}-${hi}`);
+  return v;
+}
+
+$('save').onclick = async () => {
+  let lines;
+  try {
+    const near = num('ps_fixed_near', 1, 4000), far = num('ps_fixed_far', 1, 4000);
+    if ($('ps_mode').value === '1' && far >= near) throw new Error('Far must be below Near');
+    lines = [
+      'gpu_oc=' + ($('gpu_oc').checked ? 1 : 0),
+      'ps_mode=' + parseInt($('ps_mode').value, 10),
+      'ps_fixed_near=' + near,
+      'ps_fixed_far=' + far,
+      'ps_near_margin=' + num('ps_near_margin', 1, 500),
+      'ps_far_margin=' + num('ps_far_margin', 1, 500),
+      'aal_idle_skip=' + ($('aal_idle_skip').checked ? 1 : 0),
+    ];
+  } catch (e) { msg(e.message); return; }
+  const r = await exec(`mkdir -p ${D} && printf '%s\\n' ${lines.join(' ')} > ${D}/settings && sh ${MOD}/apply.sh`);
+  msg(r.errno ? 'Failed: ' + (r.err || r.errno) : 'Saved and applied');
+  load();
+};
+$('fsok').onclick = async () => { await exec(`rm -f ${D}/failsafe`); $('failsafe').classList.add('hide'); };
+$('ps_mode').onchange = psView;
+load();
+</script>
+</body>
+</html>
