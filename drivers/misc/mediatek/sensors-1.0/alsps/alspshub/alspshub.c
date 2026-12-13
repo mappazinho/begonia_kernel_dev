@@ -48,7 +48,7 @@
  * Owner's phone: uncovered 132-141, ear 171-180, hand at 3 cm 149-159.
  *
  * poxa.ps_mode picks one at runtime: 0 = hub firmware only (default),
- * 1 = fixed ps_fixed_near/far, 2 = adaptive floor.
+ * 1 = fixed ps_fixed_near/far, 2 = adaptive floor, 3 = always far, 4 = always near.
  */
 static int ps_mode;
 static int ps_fixed_near = 160;
@@ -466,6 +466,14 @@ static void alspshub_init_done_work(struct work_struct *work)
 #endif
 #endif
 }
+/* 1 = far, 0 = near */
+static int ps_forced(int oneshot)
+{
+	int mode = READ_ONCE(ps_mode);
+
+	return mode == 3 ? 1 : mode == 4 ? 0 : oneshot;
+}
+
 static int ps_recv_data(struct data_unit_t *event, void *reserved)
 {
 	int err = 0;
@@ -480,7 +488,7 @@ static int ps_recv_data(struct data_unit_t *event, void *reserved)
 	else if (event->flush_action == DATA_ACTION &&
 			READ_ONCE(obj->ps_android_enable) == true) {
 		__pm_wakeup_event(&obj->ps_wake_lock, msecs_to_jiffies(100));
-		err = ps_data_report_t(event->proximity_t.oneshot,
+		err = ps_data_report_t(ps_forced(event->proximity_t.oneshot),
 			SENSOR_STATUS_ACCURACY_HIGH,
 			(int64_t)event->time_stamp);
 	} else if (event->flush_action == CALI_ACTION) {
@@ -1047,8 +1055,14 @@ static void ps_thd_work_func(struct work_struct *work)
 	/* rounds at 0.3, 1, 2, 4 s after power-on, then every 10 s */
 	static const unsigned int next_ms[] = { 700, 1000, 2000, 6000 };
 
-	if (!READ_ONCE(obj->ps_android_enable) || mode < 1 || mode > 2)
+	if (!READ_ONCE(obj->ps_android_enable) || mode < 1 || mode > 4)
 		return;
+	/* forced: report once ourselves, a dead sensor never would */
+	if (mode > 2) {
+		__pm_wakeup_event(&obj->ps_wake_lock, msecs_to_jiffies(100));
+		ps_data_report(ps_forced(1), SENSOR_STATUS_ACCURACY_HIGH);
+		return;
+	}
 	obj->ps_thd_round = round + 1;
 	if (mode == 1) {
 		if (near <= 0 || far <= 0 || far >= near)
@@ -1063,7 +1077,7 @@ static void ps_thd_work_func(struct work_struct *work)
 	}
 	if (round >= 1 && sensor_get_data_from_hub(ID_PROXIMITY, &data_t) >= 0)
 		raw = data_t.proximity_t.steps;
-	if (raw > 20 && raw < 4000) {
+	if (raw > 20 && raw < 10000) {
 		if (raw < obj->ps_sess_min)
 			obj->ps_sess_min = raw;
 		floor = READ_ONCE(ps_floor);
