@@ -263,10 +263,13 @@ static void __iomem *g_apmixed_base;
 /* begonia: GPU overclock level, /sys/module/poxa/parameters/gpu_oc: 0 = 806, 1 = 850, 2 = 900 MHz */
 static int g_gpu_oc = IS_ENABLED(CONFIG_BEGONIA_GPU_OC);
 static bool g_oc_ready;
+static bool g_gpu_save;	/* poxa.gpu_save: hold the GPU at OPP 26 (648 MHz); GED's ceiling gets reset by the power HAL */
 static const unsigned int begonia_oc_idx[] = { 15, 12, 0 };	/* 806 stock, 850, 900 (G95 top) */
 
 static unsigned int __mt_gpufreq_oc_cap(void)
 {
+	if (g_gpu_save)
+		return 26;
 	if (g_segment_id != MT6785T_SEGMENT)
 		return g_segment_max_opp_idx;
 	return begonia_oc_idx[clamp(g_gpu_oc, 0, 2)];
@@ -284,7 +287,7 @@ static void __mt_gpufreq_apply_oc(void)
 	if (g_cur_opp_idx < g_max_limited_idx)
 		mt_gpufreq_target(g_max_limited_idx, true);
 	mutex_unlock(&mt_gpufreq_power_lock);
-	gpufreq_pr_info("@%s: gpu_oc=%d max %u KHz\n", __func__, g_gpu_oc,
+	gpufreq_pr_info("@%s: gpu_oc=%d gpu_save=%d max %u KHz\n", __func__, g_gpu_oc, g_gpu_save,
 			g_opp_table[g_max_limited_idx].gpufreq_khz);
 }
 
@@ -314,6 +317,21 @@ static const struct kernel_param_ops gpu_oc_ops = {
 #undef MODULE_PARAM_PREFIX
 #define MODULE_PARAM_PREFIX "poxa."
 module_param_cb(gpu_oc, &gpu_oc_ops, &g_gpu_oc, 0644);
+
+static int gpu_save_set(const char *val, const struct kernel_param *kp)
+{
+	int ret = param_set_bool(val, kp);
+
+	if (!ret && g_oc_ready)
+		__mt_gpufreq_apply_oc();
+	return ret;
+}
+
+static const struct kernel_param_ops gpu_save_ops = {
+	.set = gpu_save_set,
+	.get = param_get_bool,
+};
+module_param_cb(gpu_save, &gpu_save_ops, &g_gpu_save, 0644);
 
 #include "ged_log.h"
 #include "ged_base.h"
