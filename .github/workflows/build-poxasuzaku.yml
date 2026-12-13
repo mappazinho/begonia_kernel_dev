@@ -131,7 +131,7 @@ jobs:
         import os
         want = '-PoxaSuzaku' + os.environ['TAG']
         assert ver.split()[2].endswith(want), ver
-        for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext'):
+        for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext', b'poxa.force_18w', b'poxa.gpu_save'):
             assert p in img, 'runtime switch %s missing' % p.decode()
         if os.environ['KSU'] == 'true':
             assert b'v4.2.0-rc1-023987f9@ReSukiSU' in img, 'not ReSukiSU v4.2.0-rc1 + su-compat fix'
@@ -146,8 +146,8 @@ jobs:
 
     - name: AnyKernel3 zip
       run: |
-        N=PoxaSuzaku; KS='PoxaSuzaku (Suzaku V2 + SchedAssist + ReSukiSU + SUSFS)'
-        [ $KSU = true ] || KS="${KS/ + ReSukiSU + SUSFS/, no KernelSU}"
+        N=PoxaSuzaku; KS=PoxaSuzaku
+        [ $KSU = true ] || KS="$KS (no KernelSU)"
         [ -n "$TAG" ] && KS="$KS [variant ${TAG#-}]"
         Z=$N$TAG-$(date -u +%Y%m%d)-${GITHUB_SHA::8}
         rm -rf AnyKernel3 && cp -a anykernel-template AnyKernel3
