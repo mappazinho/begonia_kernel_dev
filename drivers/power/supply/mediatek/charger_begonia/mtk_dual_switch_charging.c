@@ -14,6 +14,7 @@
 
 #include <linux/device.h>
 #include <linux/errno.h>
+#include <linux/moduleparam.h>
 #include <linux/mutex.h>
 #include <linux/platform_device.h>
 #include <linux/power_supply.h>
@@ -158,6 +159,33 @@ static int get_cycle_count_cv(struct range_data *range, int threshold,
 	return 0;
 }
 
+/* begonia: poxa.force_18w gives wired QC2 chargers QC3's battery currents and 2 A at 9 V, off by default */
+#define QC2_18W_INPUT_CURRENT	2000000
+#define QC2_18W_MIN_VBUS	8000	/* mV */
+static bool force_18w;
+#undef MODULE_PARAM_PREFIX
+#define MODULE_PARAM_PREFIX "poxa."
+module_param(force_18w, bool, 0644);
+
+/* called with ichg_aicr_access_mutex held */
+static bool qc2_use_18w(struct charger_manager *info, int vbus_mv)
+{
+	static bool active, weak;
+
+	if (!force_18w || info->hvdcp_type != HVDCP ||
+	    info->wireless_status != WIRELESS_NULL) {
+		active = weak = false;
+		return false;
+	}
+	/* sagged at 2 A: back to the stock limit until replugged */
+	if (active && vbus_mv < QC2_18W_MIN_VBUS) {
+		weak = true;
+		chr_err("QC2 18W: vbus %d mV, charger too weak\n", vbus_mv);
+	}
+	active = !weak && vbus_mv > HVDCP2P0_VOLATGE;
+	return active;
+}
+
 #define WIRELESS_HVDCP_CHG_CURRENT	1200000;
 #define WIRELESS_CHG_CDP_CURRENT	800000;
 static void
@@ -169,6 +197,7 @@ dual_swchg_select_charging_current_limit(struct charger_manager *info)
 	int ret = 0;
 	bool chg2_chip_enabled = false;
 	bool chg2_enabled = false;
+	bool qc2_18w;
 	struct timespec now;
 
 	get_monotonic_boottime(&now);
@@ -179,6 +208,7 @@ dual_swchg_select_charging_current_limit(struct charger_manager *info)
 	pdata2 = &info->chg2_data;
 
 	mutex_lock(&swchgalg->ichg_aicr_access_mutex);
+	qc2_18w = qc2_use_18w(info, swchgalg->vbus_mv);
 
 	/* AICL */
 	if (!mtk_pe20_get_is_connect(info) && !mtk_pe_get_is_connect(info) &&
@@ -378,8 +408,9 @@ dual_swchg_select_charging_current_limit(struct charger_manager *info)
 
 			if ((swchgalg->vbus_mv > HVDCP2P0_VOLATGE) &&
 					(info->hvdcp_type == HVDCP)) {
-				pdata->input_current_limit = HVDCP_INPUT_CURRENT_LIMIT;
-				pdata2->input_current_limit = HVDCP_INPUT_CURRENT_LIMIT;
+				pdata->input_current_limit = qc2_18w ?
+					QC2_18W_INPUT_CURRENT : HVDCP_INPUT_CURRENT_LIMIT;
+				pdata2->input_current_limit = pdata->input_current_limit;
 			} else if ((mtk_pe20_get_is_enable(info) && mtk_pe20_get_is_connect(info))
 				|| (mtk_pe_get_is_enable(info) && mtk_pe_get_is_connect(info))) {
 				pdata->input_current_limit = CHG1_INPUT_CURRENT_LIMIT_PE;
@@ -392,9 +423,9 @@ dual_swchg_select_charging_current_limit(struct charger_manager *info)
 					= info->data.chg1_ta_ac_charger_current;
 				pdata2->charging_current_limit
 					= info->data.chg2_ta_ac_charger_current;
-				if (info->wireless_status == WIRELESS_CHG_HVDCP ||
+				if (!qc2_18w && (info->wireless_status == WIRELESS_CHG_HVDCP ||
 					((swchgalg->vbus_mv > HVDCP2P0_VOLATGE) &&
-					(info->hvdcp_type == HVDCP))) {
+					(info->hvdcp_type == HVDCP)))) {
 					//wireless hvdcp support 9V/1.5A,set total current 2.4A
 					pdata->charging_current_limit
 						= WIRELESS_HVDCP_CHG_CURRENT;
