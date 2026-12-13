@@ -9,10 +9,11 @@
   --bg:#0b0a1f; --bg2:#141230; --card:rgba(24,21,54,.9); --fg:#f2f0ff; --mut:#8d89b3; --soft:#b3afd6;
   --fire:#ff5a2e; --amber:#ffb23e; --gold:#e8b450; --mint:#19e3a6; --sky:#5ab8ff; --warn:#ff4d6d;
   --mono: ui-monospace, "Kode Mono", "JetBrains Mono", "Roboto Mono", "Droid Sans Mono", monospace;
+  --out: cubic-bezier(.22,1,.36,1);
   --lift: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -18px rgba(0,0,0,.75), 0 2px 10px rgba(0,0,0,.25);
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html { background:var(--bg); }
+html { background:var(--bg); overflow-x:clip; }
 body { margin:0; color:var(--fg); }
 body {
   font:14px/1.5 var(--mono);
@@ -30,11 +31,25 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .brand img { height:30px; width:auto; display:block; filter:drop-shadow(0 0 6px rgba(255,90,46,.45)); }
 .brand .name { font-size:17px; font-weight:800; letter-spacing:-.01em; color:var(--fg); }
 .brand .kern { color:var(--mut); font-weight:400; }
-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+nav button { white-space:nowrap; }
+.lang { position:relative; display:flex; align-items:center; gap:6px; color:var(--soft); min-width:0; }
+.lang svg { flex:none; width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; }
+.lang select { field-sizing:content; width:auto; max-width:128px; background:none; color:var(--soft); padding:8px 0; font-size:12px; }
+.lang option { background:#100e26; color:var(--fg); }
+/* joined scripts break apart with letter-spacing */
+:is(:lang(ar), :lang(fa), :lang(hi)) { letter-spacing:0 !important; }
+/* scales, graphs and readings with units keep their direction in right-to-left languages */
+.dual, .dualv, .meter, .xax, canvas, .lvl, .bar, .credit, #k_rel, #k_num, #k_date, #m_date, #ufs_chip, #ufs_a, #ufs_b,
+#cpu_temp, #gpu_load, #gpu_max, #bat_volt, #bat_cur, #bat_temp, #bat_full, .big { direction:ltr; }
+.lvl * { unicode-bidi:plaintext; }
+[dir=rtl] :is(.big, #gpu_load, #gpu_max, #k_rel, #k_num, #k_date, #m_date, #ufs_a, #ufs_b, #bat_volt, #bat_cur, #bat_temp, #bat_full) { text-align:right; }
 
-.tab { display:none; animation:in .25s ease; }
+.tab { display:none; animation:page .3s var(--out); }
 .tab.on { display:block; }
-@keyframes in { from { transform:translateY(8px); } to { transform:none; } }
+@keyframes page { from { transform:translateX(var(--dx, 0)); opacity:.2; } }
+@keyframes drop { from { transform:translateY(-6px); opacity:0; } }
+@keyframes rise { from { transform:translateY(16px); opacity:0; } }
 .head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 2px 14px; }
 h2 { font-size:24px; line-height:1.15; margin:4px 2px 14px; font-weight:800; letter-spacing:-.01em; }
 .head h2 { margin:0; }
@@ -43,7 +58,7 @@ h2 span { color:var(--mut); }
   box-shadow:var(--lift); }
 .lbl { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut); display:flex; justify-content:space-between; align-items:center; }
 .big { font-size:34px; font-weight:800; line-height:1.1; margin-top:6px; }
-.big small { font-size:14px; color:var(--mut); font-weight:400; margin-left:4px; }
+.big small { font-size:14px; color:var(--mut); font-weight:400; margin-inline-start:4px; }
 .pill { font-size:11px; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--soft); letter-spacing:.06em; }
 .pill.hot { background:var(--fire); color:#1a0b05; font-weight:700; box-shadow:0 0 14px rgba(255,90,46,.45); }
 .pill.ok { background:var(--mint); color:#04231a; font-weight:700; }
@@ -64,7 +79,7 @@ canvas { display:block; width:100%; height:96px; margin-top:12px; }
 .batt i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--mint), #7cf5d0); transition:width .5s; }
 
 .row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.row .grow { flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
+.row .grow, .lbl .grow { flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
 .st { font-weight:700; font-size:15px; }
 .d { color:var(--mut); font-size:12px; margin-top:6px; }
 .na { color:var(--mut); font-size:12px; margin-top:8px; display:none; }
@@ -76,7 +91,7 @@ canvas { display:block; width:100%; height:96px; margin-top:12px; }
 .lvl { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
 .lvl button { font:inherit; position:relative; min-height:64px; padding:10px 6px; border:0; border-radius:99px; color:var(--fg);
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  background:rgba(0,0,0,.28); transition:background .25s, color .25s; }
+  background:rgba(0,0,0,.28); transition:transform .18s var(--out), background .25s, color .25s; }
 .lvl b { font-size:16px; line-height:1; }
 .lvl small { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
 .lvl button.on { background:var(--fg); color:var(--bg); }
@@ -98,14 +113,38 @@ input[type=checkbox]::after { content:""; position:absolute; top:4px; left:4px; 
 input[type=checkbox]:checked { background:var(--mint); }
 input[type=checkbox]:checked::after { left:26px; background:#fff; }
 input:disabled, button:disabled { opacity:.5; }
-.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; background:rgba(0,0,0,.28); border-radius:14px; padding:4px; }
-.seg button { font:inherit; font-size:13px; color:var(--mut); background:none; border:0; border-radius:10px; padding:8px 4px; min-height:44px; }
+.seg { position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; background:rgba(0,0,0,.28); border-radius:14px; padding:4px; }
+.seg button { font:inherit; font-size:13px; color:var(--mut); background:none; border:0; border-radius:10px; padding:8px 4px; min-height:44px; position:relative; z-index:1; }
+/* the white pill that slides to the picked button, placed by thumb() */
+.thumb { position:absolute; left:0; top:0; border-radius:10px; background:var(--fg); pointer-events:none; }
+nav .thumb { border-radius:99px; }
+.thumb.go { transition:transform .32s var(--out), width .32s var(--out), height .32s var(--out); }
+button { transition:transform .18s var(--out), color .2s, background .2s; }
+button:active:not(:disabled) { transform:scale(.95); transition-duration:.06s, .2s, .2s; }
+#oc_d, #chg_d, #f18_d, #pf_d, #ufs_d, #oc_held, #g_fixed, #g_adapt, .unstable, .confirm, .test, #app_pick, #app_edit, #app_d { animation:drop .24s var(--out); }
+.info svg { transition:transform .24s var(--out); }
+.info[aria-expanded=true] svg { transform:scale(1.15); }
 .seg.two { grid-template-columns:1fr 1fr; }
-.seg button.on { background:var(--fg); color:var(--bg); font-weight:700; }
+.seg.five { grid-template-columns:repeat(6,1fr); }
+.seg.five button { grid-column:span 2; }
+.seg.five button:nth-child(n+4) { grid-column:span 3; }
+.seg button.on { color:var(--bg); font-weight:700; }
 .grid { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; margin-top:14px; font-size:13px; }
 .hide { display:none !important; }
 input[type=number] { font:inherit; color:var(--fg); background:rgba(0,0,0,.3); border:0; border-radius:10px; padding:8px 10px; width:96px; min-height:44px; font-size:16px; text-align:right;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
+input[type=search] { font:inherit; font-size:16px; color:var(--fg); background:rgba(0,0,0,.3); border:0; border-radius:12px; padding:8px 14px; width:100%; min-height:44px; margin-top:12px; box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
+input[type=search]::placeholder { color:var(--mut); }
+select { font:inherit; font-size:13px; color:var(--fg); background:#100e26; border:0; border-radius:10px; padding:8px 10px; min-height:44px; width:172px; }
+.app { font:inherit; text-align:start; width:100%; display:flex; align-items:center; gap:12px; padding:8px 0; min-height:56px; border:0; background:none; color:var(--fg); }
+.app + .app { box-shadow:0 -1px 0 rgba(255,255,255,.05); }
+.app img, .app i { flex:0 0 36px; width:36px; height:36px; border-radius:10px; }
+.app i { display:grid; place-items:center; background:rgba(255,255,255,.07); color:var(--soft); font-style:normal; font-weight:700; }
+.app span { min-width:0; flex:1; }
+.app b, .app small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.app small { color:var(--mut); font-size:11px; }
+#app_list:not(:empty) { margin-top:8px; }
+#app_found { max-height:336px; overflow-y:auto; margin-top:8px; }
 input[aria-invalid=true] { box-shadow:inset 0 0 0 1.5px var(--warn); }
 .err { color:var(--warn); font-size:12px; margin-top:10px; }
 .err:empty { display:none; }
@@ -147,7 +186,7 @@ input[aria-invalid=true] { box-shadow:inset 0 0 0 1.5px var(--warn); }
 .state.near { background:var(--amber); color:#241400; }
 
 .savebar { position:fixed; left:16px; right:16px; bottom:max(84px, calc(76px + env(safe-area-inset-bottom))); z-index:8; display:flex; align-items:center; gap:10px;
-  padding:8px 8px 8px 16px; border-radius:18px; background:rgba(28,25,62,.97); box-shadow:0 14px 34px rgba(0,0,0,.55); }
+  padding-block:8px; padding-inline:16px 8px; border-radius:18px; background:rgba(28,25,62,.97); animation:rise .28s var(--out); box-shadow:0 14px 34px rgba(0,0,0,.55); }
 .savebar span { flex:1; font-size:12px; color:var(--fg); }
 .savebar .btn { width:auto; padding:10px 18px; }
 
@@ -169,9 +208,9 @@ nav { position:fixed; left:50%; transform:translateX(-50%); bottom:max(18px, cal
   display:flex; gap:4px; padding:6px; border-radius:99px; background:rgba(24,21,54,.96);
   box-shadow:0 14px 36px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05) inset; }
 nav button { font:inherit; font-size:12px; letter-spacing:.06em; color:var(--soft); min-height:48px; background:none; border:0; border-radius:99px;
-  padding:10px 16px; display:flex; align-items:center; gap:7px; transition:background .2s, color .2s; }
+  padding:10px 16px; display:flex; align-items:center; gap:7px; position:relative; z-index:1; }
 nav button svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-nav button.on { background:var(--fg); color:var(--bg); font-weight:700; }
+nav button.on { color:var(--bg); font-weight:700; }
 label { cursor:pointer; }
 :focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
 ::selection { background:rgba(90,184,255,.35); }
@@ -188,7 +227,8 @@ label { cursor:pointer; }
   </div>
 </template>
 
-<header id="top"></header>
+<header id="top"><label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg>
+  <select id="lang" aria-label="Language"></select></label></header>
 
 <div class="card alert hide" id="rootfail" role="alert">
   <div class="st">Can't reach the kernel</div>
@@ -241,11 +281,90 @@ label { cursor:pointer; }
       <div><span>Uptime</span><b id="uptime">--</b></div>
     </div>
   </div>
+
+  <div class="card hide" id="c_ufs">
+    <div class="lbl"><span class="grow">Storage wear
+      <button class="info" id="ufs_i" aria-label="About the storage wear reading" aria-expanded="false" aria-controls="ufs_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></span>
+      <span class="pill" id="ufs_state">--</span></div>
+    <div class="d hide" id="ufs_d">This is the storage chip's own estimate, so treat it as a guide.<br>
+      • It moves in 10% steps and can stay the same for months.<br>
+      • It only counts wear from writing. A chip can still fail early from other faults, so a healthy reading doesn't replace backups.<br>
+      • 100% means the chip has reached its rated life. It may keep working well past that.<br>
+      • Types A and B are two kinds of memory inside the chip. Makers use them differently, so don't compare them between phones.<br>
+      • Formatting the phone doesn't reset it.</div>
+    <div class="big" id="ufs_used">--<small>used</small></div>
+    <div class="batt"><i id="ufs_bar"></i></div>
+    <div class="kv">
+      <div><span>Memory type A</span><b id="ufs_a">--</b></div>
+      <div><span>Memory type B</span><b id="ufs_b">--</b></div>
+    </div>
+    <div class="d">Chip: <span id="ufs_chip">--</span></div>
+  </div>
 </section>
 
 <!-- SETTINGS -->
 <section class="tab" id="t_settings">
   <h2>Tune it <span>your way.</span></h2>
+
+  <div class="card" id="c_profile">
+    <div class="ctl">
+    <div class="row">
+      <div class="grow">
+        <span class="st" id="pf_t">Power mode</span>
+        <button class="info" id="pf_i" aria-label="About the power modes" aria-expanded="false" aria-controls="pf_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      </div>
+    </div>
+    <div class="d hide" id="pf_d">
+      <b>Battery:</b> CPU up to 1.62 GHz (little cores) and 1.67 GHz (big cores), GPU up to 648 MHz. The app on screen keeps one big core and asks for less speed; apps behind it use only little cores. The boost on every touch is held to the same limits.<br>
+      <b>Balanced:</b> the ROM's own behavior, with a full-speed boost on every touch.<br>
+      <b>Performance:</b> CPU held at 2.0 and 2.05 GHz, GPU up to 850 MHz. The phone's heat limits still apply.<br>
+      Picking a mode also sets the GPU overclock below.</div>
+    <div class="seg" id="pf_seg" role="radiogroup" aria-labelledby="pf_t">
+      <button role="radio" data-v="0">Battery</button><button role="radio" data-v="1">Balanced</button><button role="radio" data-v="2">Performance</button>
+    </div>
+    <div class="d" id="pf_sum"></div>
+    </div>
+    <div class="na">The power modes need a newer kernel.</div>
+  </div>
+
+  <div class="card" id="c_apps">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st">Per-app settings</span>
+          <button class="info" id="app_i" aria-label="About per-app settings" aria-expanded="false" aria-controls="app_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+        <button class="ghost" id="app_add">Add app</button>
+      </div>
+      <div class="d">Switch settings while an app is open. They go back when you leave it.</div>
+      <div class="d hide" id="app_d">
+        • The switch takes up to 2 seconds. Going back takes about 6, so a quick look at the notifications doesn't reset anything.<br>
+        • "As usual" keeps whatever you set on this page.<br>
+        • Performance also raises the GPU to 850 MHz. The first time, that starts the 2-minute trial. If the phone restarts during it, apps stay at 806 MHz.<br>
+        • With two apps on screen, only one app's settings are used.</div>
+      <div id="app_list"></div>
+      <div class="hide" id="app_pick">
+        <input type="search" id="app_q" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+        <div id="app_found"></div>
+        <div class="acts"><button class="ghost" id="app_close">Cancel</button></div>
+      </div>
+      <div class="hide" id="app_edit">
+        <div class="sub">
+          <div class="st" id="app_name"></div>
+          <div class="grid">
+            <label for="a_profile">Power mode</label><select id="a_profile"><option value="">As usual</option><option value="0">Battery</option><option value="1">Balanced</option><option value="2">Performance</option></select>
+            <label for="a_chg_ext">Extended charging</label><select id="a_chg_ext"><option value="">As usual</option><option value="1">On</option><option value="0">Off</option></select>
+            <label for="a_force_18w">Force 18 W</label><select id="a_force_18w"><option value="">As usual</option><option value="1">On</option><option value="0">Off</option></select>
+            <label for="a_ps_mode">Proximity</label><select id="a_ps_mode"><option value="">As usual</option><option value="0">Stock</option><option value="1">Fixed</option><option value="2">Adaptive</option><option value="3">Off (always far)</option><option value="4">Always near</option></select>
+          </div>
+          <div class="d hide" id="app_18w">Only force 18 W if your charger's label says 9V 2A or more.</div>
+          <div class="err" id="app_err" role="alert"></div>
+          <div class="acts"><button class="ghost" id="app_no">Cancel</button><button class="ghost" id="app_del">Remove</button><button class="btn" id="app_ok">Save</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="na">Per-app settings need a newer kernel.</div>
+  </div>
 
   <div class="card" id="c_gpu_oc">
     <div class="ctl">
@@ -261,6 +380,7 @@ label { cursor:pointer; }
         <button role="radio" data-v="1"><b>850</b><small>MHz</small></button>
         <button role="radio" data-v="2"><b>900</b><small class="warn">UNSTABLE!</small></button>
       </div>
+      <div class="d hide" id="oc_held">Battery mode holds the GPU at 648 MHz. Pick another mode to change this.</div>
       <div class="unstable hide" id="oc_unstable"><b>UNSTABLE!</b> 900 MHz is beyond what the G90T is sold for. Expect freezes or restarts in heavy games on many chips.</div>
     </div>
     <div class="confirm hide" id="oc_confirm" role="alertdialog" aria-labelledby="oc_q">
@@ -288,13 +408,35 @@ label { cursor:pointer; }
     <div class="na">This kernel has no charging limits switch.</div>
   </div>
 
+  <div class="card" id="c_force_18w">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="f18_t">Force 18 W charging</span>
+          <button class="info" id="f18_i" aria-label="About forced 18 W charging" aria-expanded="false" aria-controls="f18_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d">For Quick Charge 2.0 chargers. Only turn it on if the charger's label says 9V 2A or more.</div>
+      <div class="d hide" id="f18_d">Stock holds these chargers to about 11 W. A weaker charger can overheat, cut out or keep reconnecting. If its voltage drops too far, the phone goes back to the stock limit until you replug it. QC3 and PD chargers already charge faster, and 5 V chargers can't reach 18 W.</div>
+      <div class="seg two" id="f18_seg" role="radiogroup" aria-labelledby="f18_t">
+        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
+      </div>
+    </div>
+    <div class="na">This kernel has no 18 W charging switch.</div>
+  </div>
+
   <div class="card" id="c_ps_mode">
     <div class="ctl">
-      <div class="st" id="ps_t">Proximity thresholds</div>
+      <div class="st" id="ps_t">Proximity sensor</div>
       <div class="d">Only change this if the screen stays off in calls or AOD hides itself. Applies the next time the sensor turns on.</div>
-      <div class="seg" id="ps_seg" role="radiogroup" aria-labelledby="ps_t">
+      <div class="seg five" id="ps_seg" role="radiogroup" aria-labelledby="ps_t">
         <button role="radio" data-v="0">Stock</button><button role="radio" data-v="1">Fixed</button><button role="radio" data-v="2">Adaptive</button>
+        <button role="radio" data-v="3">Always far</button><button role="radio" data-v="4">Always near</button>
       </div>
+      <div class="d hide" id="ps_old">Always far and Always near need a newer kernel.</div>
+
+      <div class="unstable hide" id="g_far"><b>SENSOR IGNORED</b> Apps always see nothing near the phone. The screen stays on during calls, so your cheek can press buttons.</div>
+      <div class="unstable hide" id="g_near"><b>SENSOR IGNORED</b> Apps always see something near the phone. The screen turns off during calls, AOD can stay hidden, and pocket mode can block the lock screen.</div>
 
       <div class="hide" id="g_fixed">
         <div class="dual">
@@ -304,6 +446,11 @@ label { cursor:pointer; }
         </div>
         <div class="dualv"><span>Far below <b id="v_far">--</b></span><span>Near at <b id="v_near">--</b></span></div>
         <div class="d">Drag the left handle for far, the right one for near. Use the sensor test below to see where your hand lands.</div>
+        <div class="grid">
+          <label for="ps_min">Slider start</label><input type="number" inputmode="numeric" id="ps_min" min="0" max="9989">
+          <label for="ps_max">Slider end</label><input type="number" inputmode="numeric" id="ps_max" min="10" max="9999">
+        </div>
+        <div class="d">Set these around your sensor's readings, from 0 to 9999. Some sensors read about 150, others over 2000. A narrow range is easier to drag.</div>
       </div>
 
       <div class="hide" id="g_adapt">
@@ -386,26 +533,67 @@ const PST = MOD + '/bin/pstool';
 const D = '/data/adb/poxa';
 const P = '/sys/module/poxa/parameters';
 const DEMO = typeof ksu === 'undefined';
-const DEF = { gpu_oc: '0', ps_mode: '0', ps_fixed_near: '160', ps_fixed_far: '148', ps_near_margin: '25', ps_far_margin: '12', ps_floor: '0', chg_ext: '0' };
-const NAME = { gpu_oc: 'GPU overclock', ps_mode: 'proximity', ps_fixed_near: 'proximity', ps_fixed_far: 'proximity', ps_near_margin: 'proximity', ps_far_margin: 'proximity', ps_floor: 'proximity floor', chg_ext: 'extended charging limits' };
-const PS_KEYS = ['ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin'];
+const DEF = { profile: '1', gpu_oc: '0', ps_mode: '0', ps_fixed_near: '160', ps_fixed_far: '148', ps_near_margin: '25', ps_far_margin: '12', ps_floor: '0', ps_min: '0', ps_max: '0', chg_ext: '0', force_18w: '0' };
+const NAME = { profile: 'the power mode', gpu_oc: 'GPU overclock', ps_mode: 'proximity', ps_fixed_near: 'proximity', ps_fixed_far: 'proximity', ps_near_margin: 'proximity', ps_far_margin: 'proximity', ps_floor: 'proximity floor', chg_ext: 'extended charging limits', force_18w: 'forced 18 W charging' };
+const PS_KEYS = ['ps_min', 'ps_max', 'ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin'];
 const OC_MHZ = [806, 850, 900];
 // new kernels report the level 0/1/2, older ones Y/N
 const ocLevel = v => v === 'Y' ? 1 : v === 'N' ? 0 : Math.max(0, Math.min(2, parseInt(v, 10) || 0));
 let seq = 0;
+
+// ---- languages: lang/<code>.json maps the English text to the translation; anything missing stays English
+const LANGS = { en: 'English', ar: 'العربية', id: 'Bahasa Indonesia', fil: 'Filipino', zh: '简体中文', ja: '日本語', hi: 'हिन्दी', fa: 'فارسی' };
+let lang = 'en', dict = {};
+function T(s, ...a) {
+  const t = (dict[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]);
+  // right-to-left text would show "18 W" as "W 18": isolate numbers with their units
+  return document.documentElement.dir === 'rtl' ? t.replace(/(?<![A-Za-z\d.:]\s?)[−-]?\d+(?:[.:]\d+)*(?:–\d+(?:\.\d+)?)?(?:\s?(?:MHz|GHz|°C|mA|[WVAs%])(?![a-z]))?(?: 2A)?/g, '\u2066$&\u2069') : t;
+}
+// the page's own English text, remembered before anything changes it
+const texts = [], attrs = [];
+for (const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); w.nextNode();) {
+  const n = w.currentNode, k = n.data.replace(/\s+/g, ' ').trim();
+  if (k && !n.parentElement.closest('script, style, #lang')) texts.push([n, k, /^\s/.test(n.data) ? ' ' : '', /\s$/.test(n.data) ? ' ' : '']);
+}
+for (const e of document.querySelectorAll('[aria-label], [placeholder]')) for (const a of ['aria-label', 'placeholder']) if (e.hasAttribute(a)) attrs.push([e, a, e.getAttribute(a)]);
+async function setLang(l) {
+  if (!LANGS[l]) l = 'en';
+  let d = {};
+  if (l !== 'en') try { d = await (await fetch(`lang/${l}.json`)).json(); } catch (e) { l = 'en'; }
+  lang = l; dict = d;
+  document.documentElement.lang = l;
+  document.documentElement.dir = l === 'ar' || l === 'fa' ? 'rtl' : 'ltr';
+  for (const [n, k, a, b] of texts) n.data = a + T(k) + b;
+  for (const [e, a, k] of attrs) e.setAttribute(a, T(k));
+  $('lang').value = l;
+}
 const $ = id => document.getElementById(id);
 
-for (const id of ['top', 'hero']) $(id).appendChild($('brand_t').content.cloneNode(true));
+for (const id of ['top', 'hero']) $(id).prepend($('brand_t').content.cloneNode(true));
 $('hero').insertAdjacentHTML('beforeend', '<div class="sub">Android 11 \u2013 17</div>');
 
+$('lang').replaceChildren(...Object.keys(LANGS).map(l => new Option(LANGS[l], l)));
+$('lang').onchange = async () => {
+  const want = $('lang').value;
+  await testStop();
+  await setLang(want);
+  msg('');
+  exec(`mkdir -p ${D} && echo ${lang} > ${D}/lang`);
+  await load(); psView(); floorView();
+};
+
 function exec(cmd, ms = 5000) {
-  if (DEMO) return Promise.resolve({ errno: 0, out: demo(cmd), err: '' });
+  if (DEMO) return Promise.resolve({ errno: 0, out: demo(cmd).trimEnd(), err: '' });
   return new Promise(res => {
     const cb = 'poxa_cb' + (seq++);
     const t = setTimeout(() => { window[cb] = () => delete window[cb]; res({ errno: -1, out: '', err: 'timed out' }); }, ms);
     window[cb] = (errno, out, err) => { clearTimeout(t); delete window[cb]; res({ errno, out: out || '', err: err || '' }); };
-    try { ksu.exec(cmd, '{}', cb); }
-    catch (e) { clearTimeout(t); delete window[cb]; res({ errno: -1, out: '', err: String(e) }); }
+    const go = () => {
+      try { ksu.exec(cmd, '{}', cb); }
+      catch (e) { clearTimeout(t); delete window[cb]; res({ errno: -1, out: '', err: String(e) }); }
+    };
+    // exec freezes the page, so let the tap's animation start first
+    if (document.hidden) go(); else setTimeout(go, 40);
   });
 }
 
@@ -434,10 +622,29 @@ function run(cmd, ms = 5000) {
   });
 }
 
+// ---- sliding pill behind the picked button; it follows the "on" class, so nothing else has to know about it
+function thumb(bar) {
+  const t = document.createElement('i'); t.className = 'thumb'; t.setAttribute('aria-hidden', 'true'); bar.append(t);
+  const place = go => {
+    const b = bar.querySelector('button.on');
+    if (!b || !b.offsetWidth) return;
+    t.classList.toggle('go', go);
+    t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
+    t.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+  };
+  new MutationObserver(() => place(!!t.style.width)).observe(bar, { subtree: true, attributeFilter: ['class'] });
+  // first layout and size changes jump; skip while a slide is running
+  let w = 0;
+  new ResizeObserver(() => { if (bar.offsetWidth !== w) { w = bar.offsetWidth; place(false); } }).observe(bar);
+}
+document.querySelectorAll('.seg, nav').forEach(thumb);
+
 // ---- tabs
 let tab = 'stats';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  const order = [...document.querySelectorAll('nav button')].map(x => x.dataset.t), from = order.indexOf(tab);
   tab = b.dataset.t;
+  $('t_' + tab).style.setProperty('--dx', Math.sign(order.indexOf(tab) - from) * (document.documentElement.dir === 'rtl' ? -28 : 28) + 'px');
   document.querySelectorAll('nav button').forEach(x => {
     x.classList.toggle('on', x === b);
     if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
@@ -485,7 +692,7 @@ const names = { '0': 'A55 ×6', '6': 'A76 ×2' };
 const clock = t => new Date(t).toTimeString().slice(0, 8);
 function liveView() {
   const l = $('live'), paused = fails >= 3;
-  l.textContent = paused ? (lastOk ? `Paused · ${clock(lastOk)}` : 'Waiting…') : 'Live';
+  l.textContent = paused ? (lastOk ? T('Paused · {0}', clock(lastOk)) : T('Waiting…')) : T('Live');
   l.classList.toggle('bad', paused);
   l.classList.toggle('ok', !paused);
   l.classList.toggle('hide', DEMO);
@@ -527,7 +734,7 @@ function statsGot(o) {
     const idle = c[3] + c[4], tot = c.slice(0, 8).reduce((a, b) => a + (b || 0), 0);
     if (lastCpu && tot > lastCpu[1]) {
       const u = Math.max(0, Math.min(100, Math.round(100 * (1 - (idle - lastCpu[0]) / (tot - lastCpu[1])))));
-      $('cpu_use').innerHTML = u + '<small>% load</small>'; push(hist.cpu, u);
+      $('cpu_use').innerHTML = u + `<small>${T('% load')}</small>`; push(hist.cpu, u);
     }
     lastCpu = [idle, tot];
   }
@@ -540,15 +747,15 @@ function statsGot(o) {
   if (kv.cputemp) $('cpu_temp').textContent = (kv.cputemp / 1000).toFixed(1) + ' °C';
   // GPU
   const gf = /g_cur_opp_freq = (\d+)/.exec(o), gl = /gpu_loading = (\d+)/.exec(o);
-  const lv = ocLevel(kv.gpuoc), oc = lv > 0, gmax = OC_MHZ[lv];
-  const pill = $('gpu_oc_pill'); pill.textContent = oc ? `OC · ${gmax} MHz` : '806 MHz max'; pill.classList.toggle('hot', oc);
+  const lv = ocLevel(kv.gpuoc), oc = lv > 0, gmax = saved.profile === '0' ? 648 : OC_MHZ[lv];
+  const pill = $('gpu_oc_pill'); pill.textContent = oc ? `OC · ${gmax} MHz` : T('{0} MHz max', gmax); pill.classList.toggle('hot', oc);
   if (oc && trialEnd > Date.now()) trialView();
   if (gf) { const m = Math.round(gf[1] / 1000); $('gpu_freq').innerHTML = m + '<small>MHz</small>'; push(hist.gpu, m); }
   if (gl) $('gpu_load').textContent = gl[1] + ' %';
   $('gpu_max').textContent = gmax + ' MHz';
   // battery
   if (kv.bat_capacity) { $('bat_cap').innerHTML = kv.bat_capacity + '<small>%</small>'; $('bat_bar').style.width = Math.min(100, kv.bat_capacity) + '%'; }
-  if (kv.bat_status) { const s = $('bat_status'); s.textContent = kv.bat_status; s.classList.toggle('ok', kv.bat_status === 'Charging' || kv.bat_status === 'Full'); }
+  if (kv.bat_status) { const s = $('bat_status'); s.textContent = T(kv.bat_status); s.classList.toggle('ok', kv.bat_status === 'Charging' || kv.bat_status === 'Full'); }
   if (kv.bat_current_now) {
     let ma = Number(kv.bat_current_now); if (Math.abs(ma) > 20000) ma = ma / 1000;
     $('bat_cur').textContent = Math.round(ma) + ' mA'; push(hist.bat, Math.abs(ma));
@@ -557,7 +764,7 @@ function statsGot(o) {
   if (kv.bat_voltage_now) { let v = Number(kv.bat_voltage_now); v = v > 100000 ? v / 1e6 : v / 1000; $('bat_volt').textContent = v.toFixed(2) + ' V'; }
   if (kv.bat_charge_full) $('bat_full').textContent = Math.round(kv.bat_charge_full / 1000) + ' mAh';
   if (kv.bat_cycle_count) $('bat_cyc').textContent = kv.bat_cycle_count;
-  if (kv.uptime) { const s = +kv.uptime, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); $('uptime').textContent = h + 'h ' + m + 'm'; }
+  if (kv.uptime) { const s = +kv.uptime, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); $('uptime').textContent = T('{0}h {1}m', h, m); }
   graph('g_cpu', hist.cpu, 100, '%', '#5ab8ff', '#8fd0ff');
   graph('g_gpu', hist.gpu, nice(gmax, 50), ' MHz', oc ? '#ff5a2e' : '#a78bfa', oc ? '#ffb23e' : '#c4b5fd');
   graph('g_bat', hist.bat, nice(Math.max(500, ...hist.bat) * 1.1, 250), ' mA', '#19e3a6', '#7cf5d0');
@@ -579,7 +786,7 @@ const msg = (t, bad) => {
   clearTimeout(msgT); if (!bad && !t.endsWith('…')) msgT = setTimeout(() => $('msg').textContent = '', 6000);
 };
 
-for (const [b, d] of [['oc_i', 'oc_d'], ['chg_i', 'chg_d']]) $(b).onclick = e => {
+for (const [b, d] of [['pf_i', 'pf_d'], ['app_i', 'app_d'], ['oc_i', 'oc_d'], ['chg_i', 'chg_d'], ['f18_i', 'f18_d'], ['ufs_i', 'ufs_d']]) $(b).onclick = e => {
   const open = $(d).classList.toggle('hide') === false;
   e.currentTarget.setAttribute('aria-expanded', open);
 };
@@ -599,13 +806,13 @@ function psView() {
   document.querySelectorAll('#ps_seg button').forEach(b => { const on = b.dataset.v === psMode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('g_fixed').classList.toggle('hide', psMode !== '1');
   $('g_adapt').classList.toggle('hide', psMode !== '2');
+  $('g_far').classList.toggle('hide', psMode !== '3');
+  $('g_near').classList.toggle('hide', psMode !== '4');
   dualView(); thdView(); barView();
 }
 function psFill() {
   psMode = saved.ps_mode;
-  // zoomed to +-60 around the saved pair so the thumbs don't sit on top of each other
-  const lo = Math.max(1, +saved.ps_fixed_far - 60), hi = Math.min(4000, +saved.ps_fixed_near + 60);
-  for (const k of ['ps_fixed_far', 'ps_fixed_near']) { $(k).min = lo; $(k).max = hi; }
+  for (const k of ['ps_fixed_far', 'ps_fixed_near']) { $(k).min = saved.ps_min; $(k).max = saved.ps_max; }
   for (const k of PS_KEYS) { $(k).value = saved[k]; $(k).removeAttribute('aria-invalid'); }
   $('ps_err').textContent = '';
   psView();
@@ -615,6 +822,7 @@ PS_KEYS.forEach(k => $(k).oninput = barView);
 $('ps_fixed_far').oninput = () => {
   const f = $('ps_fixed_far'), n = $('ps_fixed_near');
   if (+f.value >= +n.value) f.value = +n.value - 1;
+  if (+f.value < 1) f.value = 1;
   dualView(); thdView(); barView();
 };
 $('ps_fixed_near').oninput = () => {
@@ -622,46 +830,70 @@ $('ps_fixed_near').oninput = () => {
   if (+n.value <= +f.value) n.value = +f.value + 1;
   dualView(); thdView(); barView();
 };
+// on change, not input: a half-typed number would clamp the handles
+$('ps_min').onchange = $('ps_max').onchange = () => {
+  const f = $('ps_fixed_far'), n = $('ps_fixed_near'), num = (id, old) => /^\d+$/.test($(id).value.trim()) ? +$(id).value : +old;
+  const lo = Math.min(9989, num('ps_min', f.min)), hi = Math.max(lo + 10, Math.min(9999, num('ps_max', f.max)));
+  $('ps_min').value = lo; $('ps_max').value = hi;
+  for (const r of [f, n]) { r.min = lo; r.max = hi; }
+  if (+f.value < 1) f.value = 1;
+  if (+n.value <= +f.value) n.value = +f.value + 1;
+  if (+f.value >= +n.value) f.value = +n.value - 1;
+  dualView(); thdView(); barView();
+};
 ['ps_near_margin', 'ps_far_margin'].forEach(k => $(k).addEventListener('input', () => thdView()));
 
 function floorNow() { return +saved.ps_floor || +(live.ps_floor || 0); }
 function floorView() {
   const cal = +saved.ps_floor > 0, f = floorNow();
-  $('ps_floor').textContent = f > 0 ? f : 'not learned yet';
-  $('floor_src').textContent = f > 0 ? (cal ? '(calibrated)' : '(learned)') : '';
+  $('ps_floor').textContent = f > 0 ? f : T('not learned yet');
+  $('floor_src').textContent = f > 0 ? T(cal ? '(calibrated)' : '(learned)') : '';
   $('cal_forget').classList.toggle('hide', !cal);
 }
 
 function rootView(ok, why) {
   $('rootfail').classList.toggle('hide', ok);
-  $('rootwhy').textContent = ok ? '' : why ? 'Reason: ' + why : '';
+  $('rootwhy').textContent = ok ? '' : why ? T('Reason: {0}', why) : '';
 }
 
+let langRead = false;
 async function load() {
   const r = await exec(
     `cat /proc/version; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
-    `for f in gpu_oc ps_mode ps_floor chg_ext; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
+    `for f in gpu_oc ps_mode ps_floor chg_ext force_18w gpu_save; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
     `t=$(stat -c %Y ${D}/oc_trial 2>/dev/null) && echo trial=$(($(date +%s) - t)); ` +
-    `[ -x ${PST} ] && echo pstool=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; cat ${MOD}/module.prop`);
-  const parts = r.out.split('@\n');
-  if (r.errno || parts.length < 5) { rootView(false, (r.err || '').trim() || (r.errno ? 'error ' + r.errno : 'no output')); return false; }
+    `[ -x ${PST} ] && echo pstool=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; ` +
+    // one read per write: cat, since toybox grep reads twice and an empty command dumps the whole UFS log
+    `{ echo 2 > /proc/ufs_debug && cat /proc/ufs_debug | grep offset; } 2>/dev/null; echo chip=$(cat /sys/block/sda/device/vendor /sys/block/sda/device/model 2>/dev/null); echo @; cat ${MOD}/module.prop; echo @; cat ${D}/apps 2>/dev/null; echo @; cat ${D}/lang 2>/dev/null; true`);
+  const parts = (r.out + '\n').split('@\n'); // the managers drop the last newline
+  if (r.errno || parts.length < 8) { rootView(false, (r.err || '').trim() || (r.errno ? 'error ' + r.errno : T('no output'))); return false; }
   rootView(true);
-  const [ver, conf, liveTxt, fs, mprop] = parts;
+  const [ver, conf, liveTxt, fs, ufs, mprop, appTxt, langTxt] = parts;
+  if (!langRead) { langRead = true; if (langTxt.trim() && langTxt.trim() !== lang) await setLang(langTxt.trim()); }
   // /proc/version, not uname: SUSFS can spoof uname
   const rel = /Linux version (\S+)/.exec(ver), num = /#(\d+)/.exec(ver), kd = /\w{3} (\w{3}) +(\d+) [\d:]+ (?:\w+ )?(\d{4})\s*$/.exec(ver.trim());
   $('k_rel').textContent = rel ? rel[1] : '--';
   $('k_num').textContent = num ? '#' + num[1] : '--';
   $('k_date').textContent = kd ? `${kd[2]} ${kd[1]} ${kd[3]}` : '--';
+  ufsView(ufs);
   const mp = split(mprop);
   $('m_ver').textContent = mp.version || '--';
-  $('m_date').textContent = mp.builddate || 'dev build';
+  $('m_date').textContent = mp.builddate || T('dev build');
   const s = split(conf);
   live = split(liveTxt);
   for (const k in DEF) saved[k] = /^\d+$/.test(s[k] || '') ? s[k] : DEF[k];
   if (+saved.gpu_oc > 2) saved.gpu_oc = '0';
+  if (+saved.profile > 2) saved.profile = '1';
+  // no range saved yet: +-60 around the pair
+  if (+saved.ps_max <= +saved.ps_min) { saved.ps_min = String(Math.max(0, +saved.ps_fixed_far - 60)); saved.ps_max = String(Math.min(9999, +saved.ps_fixed_near + 60)); }
   $('c_gpu_oc').classList.toggle('off', !('gpu_oc' in live));
   $('c_ps_mode').classList.toggle('off', !('ps_mode' in live));
+  $('c_profile').classList.toggle('off', !('gpu_save' in live));
+  $('c_apps').classList.toggle('off', !('gpu_save' in live));
+  appsFrom(appTxt);
   $('c_chg_ext').classList.toggle('off', !('chg_ext' in live));
+  $('c_force_18w').classList.toggle('off', !('force_18w' in live));
+  pfView();
   chgView();
   toolView();
   ocView();
@@ -669,55 +901,196 @@ async function load() {
   floorView();
   trialFrom(live.trial);
   $('failsafe').classList.toggle('hide', !fs.trim());
-  $('fstext').textContent = fs.trim();
+  // "<date> <time> <what happened>"
+  $('fstext').textContent = fs.trim().replace(/^(\S+ \S+) (.*)/, (_, d, w) => d + ' · ' + T(w));
   return true;
+}
+// JEDEC UFS health descriptor: life time 1..10 = 10% steps, 11 = past its rated life, 0 = not reported
+function ufsView(t) {
+  const val = n => { const m = new RegExp(n + ' = 0x([0-9a-f]+)').exec(t); return m ? parseInt(m[1], 16) : 0; };
+  const text = v => v >= 1 && v <= 10 ? `${v * 10 - 10}–${v * 10}%` : v === 11 ? T('over 100%') : T('not reported');
+  const a = val('bDeviceLifeTimeEstA'), b = val('bDeviceLifeTimeEstB'), eol = val('bPreEOLInfo');
+  const top = Math.max(...[a, b].filter(v => v <= 11), 0);
+  $('c_ufs').classList.toggle('hide', !top);
+  if (!top) return;
+  $('ufs_used').firstChild.nodeValue = text(top);
+  $('ufs_bar').style.width = Math.min(100, top * 10) + '%';
+  $('ufs_a').textContent = text(a); $('ufs_b').textContent = text(b);
+  const [name, cls] = eol === 3 ? ['Replace soon', 'hot'] : eol === 2 || top >= 10 ? ['Worn', 'bad'] : ['Healthy', 'ok'];
+  $('ufs_state').textContent = T(name); $('ufs_state').className = 'pill ' + cls;
+  $('ufs_bar').style.background = cls === 'hot' ? 'var(--fire)' : cls === 'bad' ? 'var(--amber)' : '';
+  $('ufs_chip').textContent = split(t).chip || '--';
 }
 function toolView() {
   $('test').disabled = !live.pstool;
   $('cal').disabled = !live.pstool || !('ps_floor' in live);
+  // ps_mode 3/4 came in the same kernel as force_18w
+  const old = !('force_18w' in live);
+  document.querySelectorAll('#ps_seg button').forEach(b => b.disabled = busy || (old && +b.dataset.v > 2));
+  $('ps_old').classList.toggle('hide', !old);
 }
 
 function setBusy(on) {
   busy = on;
-  document.querySelectorAll('#t_settings input, #t_settings button, #savebar button').forEach(e => e.disabled = on);
+  document.querySelectorAll('#t_settings input, #t_settings button, #t_settings select, #savebar button').forEach(e => e.disabled = on);
   if (!on) { toolView(); ocView(); }
 }
 
 // writes saved+changes to the settings file and applies it; values are digits only, so the shell line is safe
 async function commit(changes, done, pre = '') {
   if (busy) return false;
-  setBusy(true); msg('Applying…');
+  setBusy(true); msg(T('Applying…'));
   const next = { ...saved, ...changes };
   const lines = Object.keys(DEF).map(k => `${k}=${next[k]}`).join(' ');
   const r = await exec(`${pre}mkdir -p ${D} && printf '%s\\n' ${lines} > ${D}/settings.new && mv ${D}/settings.new ${D}/settings && sh ${MOD}/apply.sh`, 8000);
   setBusy(false);
-  if (r.errno) { msg(`Not saved: ${(r.err || '').trim() || 'the root command failed'}.`, true); await load(); return false; }
+  if (r.errno) { pfView(); chgView(); msg(T('Not saved: {0}.', (r.err || '').trim() || T('the root command failed')), true); await load(); return false; }
   Object.assign(saved, next);
-  const bad = [...new Set(r.out.split('\n').filter(l => /^(fail|bad) /.test(l)).map(l => NAME[l.split(' ')[1]] || l.split(' ')[1]))];
-  msg(bad.length ? `Saved, but the kernel refused: ${bad.join(', ')}.` : done, bad.length > 0);
+  const bad = [...new Set(r.out.split('\n').filter(l => /^(fail|bad) /.test(l)).map(l => T(NAME[l.split(' ')[1]] || l.split(' ')[1])))];
+  msg(bad.length ? T('Saved, but the kernel refused: {0}.', bad.join(', ')) : done, bad.length > 0);
   await load();
   return true;
 }
 
-// ---- extended charging limits: applies at once, no trial needed
-function chgView() {
-  document.querySelectorAll('#chg_seg button').forEach(b => { const on = b.dataset.v === (saved.chg_ext === '1' ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+// shows a choice before the kernel has answered; a failed commit draws the saved one again
+const pick = b => b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+
+// ---- per-app settings: one line per app in D/apps, "<package> key=value ...", read by apps.sh
+const A_KEYS = ['profile', 'chg_ext', 'force_18w', 'ps_mode'];
+const A_TEXT = { profile: ['Battery', 'Balanced', 'Performance'], chg_ext: ['Extended charging off', 'Extended charging'], force_18w: ['18 W off', '18 W'],
+  ps_mode: ['Proximity stock', 'Proximity fixed', 'Proximity adaptive', 'Proximity off', 'Proximity always near'] };
+const PKG = /^[A-Za-z0-9_.]+$/;
+let rules = {}, installed = null, labels = {}, editing = '';
+const label = p => labels[p] || p;
+function appRow(p, sub, onclick) {
+  const b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('b'), t = document.createElement('small'), i = document.createElement('i');
+  b.className = 'app'; n.textContent = label(p); t.textContent = sub; i.textContent = label(p).slice(0, 1).toUpperCase(); i.setAttribute('aria-hidden', 'true');
+  s.append(n, t); b.append(i, s); b.onclick = onclick;
+  // newer managers serve app icons; the letter stays where they don't
+  if (!DEMO) { const m = new Image(); m.alt = ''; m.loading = 'lazy'; m.onload = () => i.replaceWith(m); m.src = 'ksu://icon/' + p; }
+  return b;
 }
-document.querySelectorAll('#chg_seg button').forEach(b => b.onclick = () => {
-  if (b.dataset.v === saved.chg_ext) return;
-  commit({ chg_ext: b.dataset.v }, b.dataset.v === '1' ? 'Extended charging limits on.' : 'Stock charging limits.');
+function getLabels(pkgs) {
+  const need = pkgs.filter(p => !labels[p]);
+  if (DEMO || !need.length || typeof ksu.getPackagesInfo !== 'function') return;
+  try { for (const x of JSON.parse(ksu.getPackagesInfo(JSON.stringify(need)))) if (x.appLabel) labels[x.packageName] = x.appLabel; } catch (e) {}
+}
+function appsFrom(t) {
+  rules = {};
+  t.split('\n').forEach(l => {
+    const [p, ...kv] = l.trim().split(' ');
+    if (!PKG.test(p)) return;
+    rules[p] = {};
+    kv.forEach(x => { const [k, v] = x.split('='); if (A_KEYS.includes(k) && A_TEXT[k][v]) rules[p][k] = v; });
+  });
+  getLabels(Object.keys(rules));
+  appsView();
+}
+function appsView() {
+  $('app_list').replaceChildren(...Object.keys(rules).sort((a, b) => label(a).localeCompare(label(b))).map(p =>
+    appRow(p, A_KEYS.filter(k => k in rules[p]).map(k => T(A_TEXT[k][rules[p][k]])).join(' · '), () => appEdit(p))));
+}
+function appPanel(id) {
+  $('app_pick').classList.toggle('hide', id !== 'app_pick');
+  $('app_edit').classList.toggle('hide', id !== 'app_edit');
+}
+function foundView() {
+  const q = $('app_q').value.trim().toLowerCase();
+  const hit = installed.filter(p => !rules[p] && (label(p) + ' ' + p).toLowerCase().includes(q));
+  $('app_found').replaceChildren(...hit.map(p => appRow(p, p, () => appEdit(p))));
+  if (!hit.length) $('app_found').textContent = T('No app found.');
+}
+$('app_add').onclick = async () => {
+  $('app_q').value = ''; appPanel('app_pick');
+  if (!installed) {
+    $('app_found').textContent = T('Loading…');
+    const r = await exec('pm list packages -3; echo @; cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER', 10000);
+    // apps with a launcher icon, plus anything the user installed
+    const got = new Set();
+    r.out.split('\n').forEach(l => { const m = /^package:(\S+)$/.exec(l.trim()) || /^([\w.]+)\/\S+$/.exec(l.trim()); if (m && PKG.test(m[1])) got.add(m[1]); });
+    if (!got.size) { $('app_found').textContent = T("Couldn't read the app list. Close this and try again."); return; }
+    installed = [...got]; getLabels(installed);
+    installed.sort((a, b) => label(a).localeCompare(label(b)));
+  }
+  foundView();
+};
+$('app_q').oninput = () => installed && foundView();
+$('app_close').onclick = $('app_no').onclick = () => appPanel('');
+const w18 = () => $('app_18w').classList.toggle('hide', $('a_force_18w').value !== '1');
+$('a_force_18w').onchange = w18;
+function appEdit(p) {
+  editing = p;
+  $('app_name').textContent = label(p); $('app_err').textContent = '';
+  for (const k of A_KEYS) $('a_' + k).value = (rules[p] || {})[k] || '';
+  $('app_del').classList.toggle('hide', !rules[p]);
+  w18(); appPanel('app_edit');
+  $('app_edit').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+async function appsSave(next, done) {
+  if (busy) return;
+  setBusy(true); msg(T('Saving…'));
+  const lines = Object.keys(next).map(p => `'${p} ${A_KEYS.filter(k => k in next[p]).map(k => `${k}=${next[p][k]}` + (k === 'profile' ? ` gpu_oc=${next[p][k] === '2' ? 1 : 0}` : '')).join(' ')}'`).join(' ');
+  const r = await exec(`mkdir -p ${D} && ${lines ? `printf '%s\\n' ${lines}` : ':'} > ${D}/apps.new && mv ${D}/apps.new ${D}/apps`);
+  setBusy(false);
+  if (r.errno) { $('app_err').textContent = T('Not saved: {0}.', (r.err || '').trim() || T('the root command failed')); msg(''); return; }
+  rules = next; appsView(); appPanel(''); msg(done);
+}
+$('app_ok').onclick = () => {
+  const r = {};
+  for (const k of A_KEYS) if ($('a_' + k).value !== '') r[k] = $('a_' + k).value;
+  if (!Object.keys(r).length) { $('app_err').textContent = T('Change at least one setting for this app.'); return; }
+  appsSave({ ...rules, [editing]: r }, T('Saved for {0}.', label(editing)));
+};
+$('app_del').onclick = () => { const n = { ...rules }; delete n[editing]; appsSave(n, T('{0} removed.', label(editing))); };
+
+// ---- charging switches: no trial needed
+const CHG = [['chg_seg', 'chg_ext', 'Extended charging limits on.', 'Stock charging limits.'],
+  ['f18_seg', 'force_18w', 'Force 18 W on. A connected charger follows within 10 seconds.', 'Force 18 W off.']];
+function chgView() {
+  for (const [seg, key] of CHG) document.querySelectorAll(`#${seg} button`).forEach(b => { const on = b.dataset.v === (saved[key] === '1' ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+}
+for (const [seg, key, on, off] of CHG) document.querySelectorAll(`#${seg} button`).forEach(b => b.onclick = () => {
+  if (b.dataset.v === saved[key]) return;
+  pick(b);
+  commit({ [key]: b.dataset.v }, T(b.dataset.v === '1' ? on : off));
+});
+
+// ---- power mode: also sets the GPU level, and going up to 850 MHz asks first like the GPU card does
+const PF = [['Battery mode on.', 'Slower CPU and GPU for longer battery life.'], ['Balanced mode on.', 'The stock settings.'],
+  ['Performance mode on.', 'CPU always at top speed, even in light use. The phone gets warmer and the battery drains faster.']];
+function pfView() {
+  document.querySelectorAll('#pf_seg button').forEach(b => { const on = b.dataset.v === saved.profile; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('pf_sum').textContent = T(PF[saved.profile][1]);
+}
+document.querySelectorAll('#pf_seg button').forEach(b => b.onclick = () => {
+  const v = b.dataset.v, oc = v === '2' ? 1 : 0;
+  $('oc_confirm').classList.add('hide');
+  if (v === saved.profile) return;
+  if ('gpu_oc' in live && oc > ocLive()) ask(oc, { profile: v, gpu_oc: String(oc) }, 'c_profile');
+  else { pick(b); commit({ profile: v, gpu_oc: String(oc) }, T(PF[v][0])); }
 });
 
 // ---- GPU OC level: stepping up asks first and starts the 2-minute trial
-let ocAsk = 0;
+let ocAsk = null;
+function ask(v, changes, card) {
+  ocAsk = changes;
+  $('oc_q').textContent = T('Try {0} MHz now?', OC_MHZ[v]);
+  $('oc_qd').textContent = (v === 2 ? T('UNSTABLE! Many G90T chips freeze or restart at 900 MHz.') + ' ' : '') +
+    T('Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.');
+  $('oc_yes').textContent = T('Try {0} MHz', OC_MHZ[v]);
+  $('oc_confirm').classList.toggle('hot', v === 2);
+  $(card).append($('oc_confirm'));
+  $('oc_confirm').classList.remove('hide'); $('oc_yes').focus();
+}
 const ocLive = () => ocLevel(live.gpu_oc);
 function ocView() {
   const cur = +saved.gpu_oc, oldK = live.gpu_oc === 'Y' || live.gpu_oc === 'N';
   document.querySelectorAll('#oc_lvl button').forEach(b => {
     const v = +b.dataset.v, on = v === cur;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
-    if (v === 2) b.disabled = busy || oldK;
+    b.disabled = busy || saved.profile === '0' || (v === 2 && oldK);
   });
+  $('oc_held').classList.toggle('hide', saved.profile !== '0');
   $('oc_unstable').classList.toggle('hide', cur !== 2);
   [1, 2].forEach(n => $('c_gpu_oc').classList.toggle('oc' + n, cur === n));
 }
@@ -725,22 +1098,16 @@ document.querySelectorAll('#oc_lvl button').forEach(b => b.onclick = () => {
   const v = +b.dataset.v;
   if (v === +saved.gpu_oc && v === ocLive()) return;
   if (v > ocLive()) {
-    ocAsk = v;
-    $('oc_q').textContent = `Try ${OC_MHZ[v]} MHz now?`;
-    $('oc_qd').textContent = (v === 2 ? 'UNSTABLE! Many G90T chips freeze or restart at 900 MHz. ' : '') +
-      'Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.';
-    $('oc_yes').textContent = `Try ${OC_MHZ[v]} MHz`;
-    $('oc_confirm').classList.toggle('hot', v === 2);
-    $('oc_confirm').classList.remove('hide'); $('oc_yes').focus();
+    ask(v, { gpu_oc: String(v) }, 'c_gpu_oc');
     return;
   }
   $('oc_confirm').classList.add('hide');
-  commit({ gpu_oc: String(v) }, v ? `GPU at ${OC_MHZ[v]} MHz.` : 'GPU back to stock 806 MHz.');
+  commit({ gpu_oc: String(v) }, v ? T('GPU at {0} MHz.', OC_MHZ[v]) : T('GPU back to stock 806 MHz.'));
 });
 $('oc_no').onclick = () => { $('oc_confirm').classList.add('hide'); };
 $('oc_yes').onclick = async () => {
   $('oc_confirm').classList.add('hide');
-  if (await commit({ gpu_oc: String(ocAsk) }, `GPU at ${OC_MHZ[ocAsk]} MHz. Trial started.`) && !live.trial) trialFrom('0');
+  if (await commit(ocAsk, T('GPU at {0} MHz. Trial started.', OC_MHZ[ocAsk.gpu_oc])) && !live.trial) trialFrom('0');
 };
 
 // ---- OC trial countdown (apply.sh keeps the marker for 120 s)
@@ -753,10 +1120,10 @@ function trialView() {
   const el = $('oc_trial'), left = Math.ceil((trialEnd - Date.now()) / 1000), on = ocLive() > 0;
   if (trialEnd && left > 0 && on) {
     const t = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    el.textContent = `Trial at ${OC_MHZ[ocLive()]} MHz: ${t} left. A restart before then puts it back to stock.`;
-    el.className = 'trial'; $('gpu_oc_pill').textContent = 'OC trial · ' + t;
+    el.textContent = T('Trial at {0} MHz: {1} left. A restart before then puts it back to stock.', OC_MHZ[ocLive()], t);
+    el.className = 'trial'; $('gpu_oc_pill').textContent = T('OC trial · {0}', t);
   } else if (trialEnd && on) {
-    el.textContent = `Passed the 2-minute trial. ${OC_MHZ[ocLive()]} MHz stays on.`; el.className = 'trial done'; trialDone = true;
+    el.textContent = T('Passed the 2-minute trial. {0} MHz stays on.', OC_MHZ[ocLive()]); el.className = 'trial done'; trialDone = true;
   } else el.className = 'trial hide';
 }
 setInterval(() => { if (trialEnd && !trialDone) trialView(); }, 1000);
@@ -765,7 +1132,7 @@ function field(id, lo, hi) {
   const el = $(id), v = el.value.trim();
   const ok = /^\d+$/.test(v) && +v >= lo && +v <= hi;
   el.setAttribute('aria-invalid', String(!ok));
-  if (!ok) throw new Error(`${el.previousElementSibling.textContent} must be a whole number from ${lo} to ${hi}.`);
+  if (!ok) throw new Error(T('{0} must be a whole number from {1} to {2}.', el.previousElementSibling.textContent, lo, hi));
   return v;
 }
 
@@ -773,18 +1140,18 @@ $('save').onclick = async () => {
   const ch = { ps_mode: psMode };
   try {
     if (psMode === '1') {
-      ch.ps_fixed_near = $('ps_fixed_near').value; ch.ps_fixed_far = $('ps_fixed_far').value;
-      if (+ch.ps_fixed_far >= +ch.ps_fixed_near) throw new Error('Far below must be lower than Near at.');
+      for (const k of ['ps_fixed_near', 'ps_fixed_far', 'ps_min', 'ps_max']) ch[k] = $(k).value;
+      if (+ch.ps_fixed_far >= +ch.ps_fixed_near) throw new Error(T('Far below must be lower than Near at.'));
     } else if (psMode === '2') {
       ch.ps_near_margin = field('ps_near_margin', 1, 500); ch.ps_far_margin = field('ps_far_margin', 1, 500);
-      if (+ch.ps_far_margin >= +ch.ps_near_margin) { $('ps_far_margin').setAttribute('aria-invalid', 'true'); throw new Error('Far margin must be lower than Near margin.'); }
+      if (+ch.ps_far_margin >= +ch.ps_near_margin) { $('ps_far_margin').setAttribute('aria-invalid', 'true'); throw new Error(T('Far margin must be lower than Near margin.')); }
     }
   } catch (e) { $('ps_err').textContent = e.message; return; }
   $('ps_err').textContent = '';
-  if (await commit(ch, 'Proximity saved. It applies the next time the sensor turns on.')) psFill();
+  if (await commit(ch, T('Proximity saved. It applies the next time the sensor turns on.'))) psFill();
 };
 $('undo').onclick = () => psFill();
-$('reset').onclick = async () => { if (await commit({ ...DEF }, 'Back to defaults.', `echo 0 > ${P}/ps_floor 2>/dev/null; `)) psFill(); };
+$('reset').onclick = async () => { if (await commit({ ...DEF }, T('Back to defaults.'), `echo 0 > ${P}/ps_floor 2>/dev/null; `)) psFill(); };
 $('fsok').onclick = async () => { const r = await exec(`rm -f ${D}/failsafe`); if (!r.errno) $('failsafe').classList.add('hide'); };
 $('retry').onclick = async () => { if (await load()) statsStart(); };
 
@@ -793,18 +1160,18 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 $('cal').onclick = async () => {
   await testStop();
   const m = $('cal_msg'), b = $('cal');
-  b.disabled = true; b.textContent = 'Calibrating…';
-  m.textContent = 'Keep the top of the phone uncovered and still for 3 seconds.';
+  b.disabled = true; b.textContent = T('Calibrating…');
+  m.textContent = T('Keep the top of the phone uncovered and still for 3 seconds.');
   const r = await run(`${PST} sample 3`, 8000);
-  b.textContent = 'Calibrate'; toolView();
-  const v = r.out.split('\n').map(Number).slice(10).filter(x => x > 20 && x < 4000);
-  if (r.errno || v.length < 5) { m.textContent = `Couldn't read the sensor${r.err ? ': ' + r.err.trim() : ''}.`; return; }
+  b.textContent = T('Calibrate'); toolView();
+  const v = r.out.split('\n').map(Number).slice(10).filter(x => x > 20 && x < 10000);
+  if (r.errno || v.length < 5) { m.textContent = T("Couldn't read the sensor.") + (r.err ? ' ' + r.err.trim() : ''); return; }
   const lo = Math.min(...v), hi = Math.max(...v), f = median(v);
-  if (hi - lo > 15) { m.textContent = `Readings moved from ${lo} to ${hi}. Keep the phone still, away from bright light, and try again.`; return; }
-  if (await commit({ ps_floor: String(f) }, `Floor set to ${f}.`)) m.textContent = `Readings ${lo}–${hi}: floor set to ${f}. Near ${f + +saved.ps_near_margin}, far ${f + +saved.ps_far_margin}.`;
+  if (hi - lo > 15) { m.textContent = T('Readings moved from {0} to {1}. Keep the phone still, away from bright light, and try again.', lo, hi); return; }
+  if (await commit({ ps_floor: String(f) }, T('Floor set to {0}.', f))) m.textContent = T('Readings {0}–{1}: floor set to {2}. Near {3}, far {4}.', lo, hi, f, f + +saved.ps_near_margin, f + +saved.ps_far_margin);
 };
 $('cal_forget').onclick = async () => {
-  if (await commit({ ps_floor: '0' }, 'The kernel learns the floor again.', `echo 0 > ${P}/ps_floor; `)) $('cal_msg').textContent = '';
+  if (await commit({ ps_floor: '0' }, T('The kernel learns the floor again.'), `echo 0 > ${P}/ps_floor; `)) $('cal_msg').textContent = '';
 };
 
 // ---- sensor test: pstool keeps the sensor on, the page polls raw readings
@@ -830,44 +1197,44 @@ async function testRead() {
   const r = await exec(`${PST} read`, 2000);
   reading = false;
   if (!testing) return;
-  if (r.errno) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
+  if (r.errno) { $('test_hint').textContent = T('No reading from the sensor.'); return; }
   testShow(parseInt(r.out, 10));
 }
 function testShow(raw) {
-  if (!(raw >= 0)) { $('test_hint').textContent = 'No reading from the sensor.'; return; }
-  $('raw').innerHTML = raw + '<small>raw</small>';
+  if (!(raw >= 0)) { $('test_hint').textContent = T('No reading from the sensor.'); return; }
+  $('raw').innerHTML = raw + `<small>${T('raw')}</small>`;
   const t = thdView(raw), st = $('ps_state');
-  if (t) { if (raw >= t[0]) nearNow = true; else if (raw < t[1]) nearNow = false; st.textContent = nearNow ? 'NEAR' : 'FAR'; }
-  else st.textContent = 'stock';
-  st.classList.toggle('near', !!t && nearNow);
+  if (t) { if (raw >= t[0]) nearNow = true; else if (raw < t[1]) nearNow = false; st.textContent = T(nearNow ? 'NEAR' : 'FAR'); }
+  else st.textContent = T({ 3: 'FAR', 4: 'NEAR' }[psMode] || 'stock');
+  st.classList.toggle('near', t ? nearNow : psMode === '4');
   const m = $('dual_raw'), f = $('ps_fixed_far');
   m.classList.remove('hide');
   m.style.left = Math.max(0, Math.min(100, 100 * (raw - f.min) / (f.max - f.min))) + '%';
-  $('test_hint').textContent = t ? 'Cover the top of the phone with your hand, then take it away.' : 'Stock mode: the sensor hub picks the thresholds, so only the raw value shows.';
+  $('test_hint').textContent = T(t ? 'Cover the top of the phone with your hand, then take it away.' : psMode > '2' ? 'Apps always get the same answer. The raw value is only shown here.' : 'Stock mode: the sensor hub picks the thresholds, so only the raw value shows.');
 }
 let testId = 0;
 async function testStart() {
   if (canSpawn) {
     const id = ++seq;
     testId = id; testing = true; nearNow = false; testEnd = Date.now() + 29000;
-    $('test').textContent = 'Stop'; $('test_box').classList.remove('hide');
+    $('test').textContent = T('Stop'); $('test_box').classList.remove('hide');
     // the first ~0.3 s are 0 while the sensor powers up
     const ok = spawnLines(`${PST} sample 30`, l => { const v = parseInt(l, 10); if (testId === id && testing && v > 0) testShow(v); },
       () => { if (testId === id) testStop(); });
-    if (!ok) { testing = false; testId = 0; $('test_hint').textContent = 'Couldn\'t start the sensor.'; }
+    if (!ok) { testing = false; testId = 0; $('test_hint').textContent = T("Couldn't start the sensor."); }
     return;
   }
   const r = await exec(`pkill -f 'pstool hold' ; setsid ${PST} hold 30 >/dev/null 2>&1 &`, 4000);
-  if (r.errno) { $('test_hint').textContent = 'Couldn\'t start the sensor.'; return; }
+  if (r.errno) { $('test_hint').textContent = T("Couldn't start the sensor."); return; }
   testing = true; nearNow = false; testEnd = Date.now() + 29000;
-  $('test').textContent = 'Stop'; $('test_box').classList.remove('hide');
+  $('test').textContent = T('Stop'); $('test_box').classList.remove('hide');
   testT = setInterval(testRead, 300);
 }
 async function testStop() {
   if (!testing) return;
   testing = false; clearInterval(testT);
-  $('test').textContent = 'Start'; $('dual_raw').classList.add('hide');
-  $('test_hint').textContent = 'Stopped.';
+  $('test').textContent = T('Start'); $('dual_raw').classList.add('hide');
+  $('test_hint').textContent = T('Stopped.');
   testId = 0;
   await exec(`pkill -f 'pstool hold'; pkill -f 'pstool sample'`, 3000);
 }
@@ -893,8 +1260,9 @@ function demo(cmd) {
       `bat_voltage_now 3987000\nbat_charge_full 4387000\nbat_cycle_count 214\nuptime ${7000 + dt}\n`;
   }
   if (cmd.startsWith('cat /proc/version')) return 'Linux version 4.14.356-PoxaSuzaku-g95b0aba55 (runner@ci) (clang version 18.0.0) #1 SMP PREEMPT Sat Dec 6 14:20:11 UTC 2026\n@\n' +
-    `gpu_oc=${demoOc}\nps_mode=${demoMode}\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\nps_floor=0\nchg_ext=0\n@\n` +
-    `gpu_oc=${demoOc}\nps_mode=2\nps_floor=137\nchg_ext=N\ntrial=18\npstool=1\n@\n@\nid=poxasuzaku\nversion=v3\nbuilddate=6 Dec 2026\n`;
+    `gpu_oc=${demoOc}\nps_mode=${demoMode}\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\nps_floor=0\nchg_ext=0\nforce_18w=0\n@\n` +
+    `gpu_oc=${demoOc}\nps_mode=2\nps_floor=137\nchg_ext=N\nforce_18w=N\ngpu_save=N\ntrial=18\npstool=1\n@\n@\n[offset 0x02]: bPreEOLInfo = 0x1\n[offset 0x03]: bDeviceLifeTimeEstA = 0x2\n[offset 0x04]: bDeviceLifeTimeEstB = 0x1\nchip=SKhynix H9HQ53AECMMDAR\n@\nid=poxasuzaku\nversion=v4\nbuilddate=6 Dec 2026\n@\ncom.mobile.legends profile=2 gpu_oc=1 chg_ext=1 ps_mode=3\norg.telegram.messenger profile=0 gpu_oc=0\n@\n${(/lang=(\w+)/.exec(location.search) || [])[1] || ''}\n`;
+  if (cmd.includes('query-activities')) return 'package:com.mobile.legends\npackage:org.telegram.messenger\npackage:com.discord\n@\n2 activities found:\n  Activity #0:\n    com.android.camera/.Camera\n    com.android.settings/com.android.settings.MiuiSettings\n';
   if (cmd.includes('apply.sh')) return 'ok ps_mode\nok gpu_oc\n';
   if (cmd.includes('pstool read')) return String(Math.round(140 + 30 * Math.max(0, Math.sin(Date.now() / 700)))) + '\n';
   if (cmd.includes('pstool sample')) return Array.from({ length: 30 }, (_, i) => 136 + (i % 3)).join('\n') + '\n';
