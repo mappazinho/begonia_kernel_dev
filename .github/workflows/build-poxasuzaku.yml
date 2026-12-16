@@ -1,7 +1,7 @@
 name: Build PoxaSuzaku
 
 # Same build as D:/cos17/sa/ksu/build_poxa.sh rom + make_sa_zip.py on the owner's PC:
-# Ubuntu 24.04 clang 18.1.3, begonia_user_defconfig, ReSukiSU (KernelSU submodule) + SUSFS,
+# Ubuntu 24.04 clang 18.1.3, begonia_user_defconfig, KernelSU Next (in-tree, KernelSU/) + SUSFS,
 # stack protector on (the vendor's force-loaded udc_lib.ko imports __stack_chk_guard/__stack_chk_fail).
 #   rom: -PoxaSuzaku  (ROM boot.img / release zip). GPU OC, proximity mode etc. are runtime
 #        switches (/sys/module/poxa/parameters), set by the PoxaSuzaku Manager module.
@@ -56,16 +56,6 @@ jobs:
     - uses: actions/checkout@v4
       with:
         ref: ${{ github.event.inputs.branch || github.ref_name }}
-        submodules: true
-
-    # KernelSU's Kbuild derives its version from git: rev-list --count (needs full history) and
-    # describe --tags (the tags live upstream). The submodule commit itself is on this repo's
-    # resukisu-sucompat branch (ReSukiSU v4.2.0-rc1 + the 4.14 SUSFS su-compat fix).
-    - name: KernelSU history and tags
-      run: |
-        git -C KernelSU fetch --unshallow -q || true
-        git -C KernelSU fetch -q --tags https://github.com/ReSukiSU/ReSukiSU
-        echo "KernelSU $(git -C KernelSU rev-parse --short=8 HEAD) $(git -C KernelSU describe --abbrev=0 --tags) count $(git -C KernelSU rev-list --count HEAD)"
 
     - name: Toolchain
       run: |
@@ -134,10 +124,10 @@ jobs:
         for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext', b'poxa.force_18w', b'poxa.gpu_save'):
             assert p in img, 'runtime switch %s missing' % p.decode()
         if os.environ['KSU'] == 'true':
-            assert b'v4.2.0-rc1-023987f9@ReSukiSU' in img, 'not ReSukiSU v4.2.0-rc1 + su-compat fix'
+            assert b'v3.4.2-legacy' in img, 'not KernelSU Next v3.4.2-legacy'
             assert b'susfs is initialized! version: v2.4.0' in img
         else:
-            assert b'@ReSukiSU' not in img and b'susfs is initialized' not in img, 'KernelSU/SUSFS in a no-KSU build'
+            assert b'KernelSU version' not in img and b'susfs is initialized' not in img, 'KernelSU/SUSFS in a no-KSU build'
         syms = {l.split('\t')[1] for l in open('out/Module.symvers') if '\t' in l}
         for s in ('__stack_chk_guard', '__stack_chk_fail', 'register_udc_functions', 'memset', 'printk'):
             assert s in syms, 'kernel does not export %s (udc_lib.ko would not load)' % s

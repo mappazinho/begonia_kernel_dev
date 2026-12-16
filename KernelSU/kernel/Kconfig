@@ -1,0 +1,148 @@
+menu "KernelSU"
+
+config KSU
+	tristate "KernelSU function support"
+	default y
+	help
+	  Enable kernel-level root privileges on Android System.
+	  Requires CONFIG_KPROBES for kernel hooking support.
+	  To compile as a module, choose M here: the
+	  module will be called kernelsu.
+
+config KSU_DEBUG
+	bool "KernelSU debug mode"
+	depends on KSU
+	default n
+	help
+	  Enable KernelSU debug mode.
+
+config KSU_DISABLE_MANAGER
+	bool "Disable KernelSU manager integration"
+	depends on KSU
+	default n
+	help
+	  Disable manager APK detection and manager-specific handling.
+	  Root will be used in place of manager-only functionality.
+
+config KSU_DISABLE_POLICY
+	bool "Disable KernelSU policy profiles"
+	depends on KSU
+	default n
+	help
+	  Disable per-app root/non-root profile customization.
+	  Escalation will always use the default full root profile, and
+	  non-root handling will follow the global umount policy only.
+
+config KSU_ALLOWLIST_WORKAROUND
+	bool "KernelSU allowlist workaround"
+	depends on KSU
+	default n
+	help
+	  Enable workaround for broken allowlist save
+
+# For easier extern ifdef handling
+config KSU_MANUAL_HOOK
+	bool "KernelSU manual hook mode."
+	depends on KSU && KSU != m
+	default y if !KPROBES
+	default n
+	help
+	  Enable manual hook support.
+
+choice
+	prompt "KernelSU dynamic hook mode"
+	depends on KSU && !KSU_MANUAL_HOOK
+	default KSU_KPROBES_HOOK
+
+config KSU_KPROBES_HOOK
+	bool "KernelSU tracepoint+kretprobe hook"
+	depends on KRETPROBES && KPROBES && HAVE_SYSCALL_TRACEPOINTS
+	help
+	  Enable KPROBES, KRETPROBES and TRACEPOINT hook for KernelSU core.
+	  This should not be used on kernel below 5.10.
+
+config KSU_SYSCALL_TABLE_HOOK
+	bool "KernelSU syscall table patching hook"
+	depends on ARM64 || X86_64
+	help
+	  Patch sys_call_table entries directly to hook syscalls without
+	  kprobes or tracepoints. Intended for non-GKI kernels where kprobes
+	  are unavailable or non-functional.
+	  Requires kernel >= 4.17 (pt_regs-based syscall ABI).
+
+endchoice
+
+config KSU_SUSFS
+	bool "SUSFS support"
+	depends on KSU && 64BIT
+	default n
+	help
+	  Enable SUSFS (SU Spoofing Filesystem) support on top of KernelSU.
+	  Requires the SUSFS kernel-side patch (fs/susfs.c and the VFS hooks).
+	  SUSFS is independent from the KernelSU hook mode above; on 4.14 it
+	  must be combined with KSU_MANUAL_HOOK.
+
+if KSU_SUSFS
+
+config KSU_SUSFS_SUS_PATH
+	bool "Enable to hide suspicious path"
+	default y
+	help
+	  Allow hiding user-defined paths (and their sub-paths) from system
+	  calls issued by zygote-spawned app processes (uid >= 10000).
+
+config KSU_SUSFS_SUS_MOUNT
+	bool "Enable to hide suspicious mounts"
+	default y
+	help
+	  Assign fake mnt_id/mnt_group_id for mounts created by the KSU
+	  process until /sdcard is decrypted, and hide those mounts from
+	  non-su processes.
+
+config KSU_SUSFS_SUS_KSTAT
+	bool "Enable to spoof suspicious kstat"
+	default y
+	help
+	  Allow spoofing the kstat of user-defined files and directories.
+
+config KSU_SUSFS_SPOOF_UNAME
+	bool "Enable to spoof uname"
+	default y
+	help
+	  Allow spoofing the strings returned by the uname syscall.
+
+config KSU_SUSFS_ENABLE_LOG
+	bool "Enable logging susfs log to kernel"
+	default n
+	help
+	  Log SUSFS activity to the kernel log.
+
+config KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+	bool "Enable to hide ksu and susfs symbols from /proc/kallsyms"
+	default y
+	help
+	  Automatically hide ksu and susfs symbols from /proc/kallsyms.
+
+config KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+	bool "Enable to spoof /proc/bootconfig or /proc/cmdline"
+	default y
+	help
+	  Spoof the output of /proc/bootconfig (GKI) or /proc/cmdline
+	  (non-GKI) with a user-defined file.
+
+config KSU_SUSFS_OPEN_REDIRECT
+	bool "Enable to redirect a path to another one when opening"
+	default y
+	help
+	  Redirect a target path to a user-defined path when it is opened.
+
+config KSU_SUSFS_SUS_MAP
+	bool "Enable hiding mmapped real files from proc maps interfaces"
+	default y
+	help
+	  Hide mmapped real files from /proc/<pid>/{maps,smaps,smaps_rollup,
+	  map_files,mem,pagemap}.
+
+endif # KSU_SUSFS
+
+endmenu

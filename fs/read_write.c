@@ -569,8 +569,8 @@ static inline void file_pos_write(struct file *file, loff_t pos)
 }
 
 #ifdef CONFIG_KSU
-extern struct static_key_true ksu_is_init_rc_hook_enabled;
-extern __attribute__((cold)) int ksu_handle_sys_read(unsigned int fd);
+extern bool ksu_init_rc_hook;
+extern __attribute__((cold)) void ksu_handle_sys_read(unsigned int fd);
 #endif
 SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 {
@@ -579,7 +579,7 @@ SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 
 	
 #ifdef CONFIG_KSU
-	if (static_branch_unlikely(&ksu_is_init_rc_hook_enabled))
+	if (unlikely(ksu_init_rc_hook))
 		ksu_handle_sys_read(fd);
 #endif
 	if (f.file) {
