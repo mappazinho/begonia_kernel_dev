@@ -501,6 +501,17 @@ end:
 }
 EXPORT_SYMBOL_GPL(vcu_ipi_send);
 
+/* legacy vpud ids still count S263 and XVID before MPEG12 */
+static int vcu_ipi_id_to_legacy(int id)
+{
+	return id >= IPI_VDEC_MPEG12 ? id + 2 : id;
+}
+
+static int vcu_ipi_id_from_legacy(int id)
+{
+	return id >= IPI_VDEC_MPEG12 + 2 ? id - 2 : id;
+}
+
 static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg,
 	size_t obj_size)
 {
@@ -519,6 +530,8 @@ static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg,
 		return -EINVAL;
 	}
 
+	if (obj_size == sizeof(struct share_obj_legacy))
+		share_buff_data.id = vcu_ipi_id_from_legacy(share_buff_data.id);
 	i = ipi_id_to_inst_id(share_buff_data.id);
 
 	/* mutex protection here is unnecessary, since different app service
@@ -534,7 +547,10 @@ static int vcu_ipi_get(struct mtk_vcu *vcu, unsigned long arg,
 			vcu->vcuid, i, ret, __func__);
 		return ret;
 	}
-	ret = copy_to_user(user_data_addr, &vcu->user_obj[i],
+	share_buff_data = vcu->user_obj[i];
+	if (obj_size == sizeof(struct share_obj_legacy))
+		share_buff_data.id = vcu_ipi_id_to_legacy(share_buff_data.id);
+	ret = copy_to_user(user_data_addr, &share_buff_data,
 			   (unsigned long)obj_size);
 	if (ret != 0) {
 		pr_info("[VCU] %s(%d) Copy data to user failed!\n",
@@ -1939,6 +1955,8 @@ static long mtk_vcu_unlocked_ioctl(struct file *file, unsigned int cmd,
 		memset(&share_buff_data, 0, sizeof(share_buff_data));
 		ret = (long)copy_from_user(&share_buff_data, user_data_addr,
 			(unsigned long)obj_size);
+		if (cmd == VCU_SET_OBJECT_LEGACY)
+			share_buff_data.id = vcu_ipi_id_from_legacy(share_buff_data.id);
 		if (ret != 0L || share_buff_data.id >= (int)IPI_MAX ||
 		    share_buff_data.id < (int)IPI_VCU_INIT) {
 			pr_info("[VCU] %s(%d) Copy data from user failed!\n",
@@ -1948,6 +1966,8 @@ static long mtk_vcu_unlocked_ioctl(struct file *file, unsigned int cmd,
 		if (cmd == VCU_SET_OBJECT_LEGACY)
 			vcu_dev->legacy_abi = true;
 		ret = vcu_ipi_handler(vcu_dev, &share_buff_data);
+		if (cmd == VCU_SET_OBJECT_LEGACY)
+			share_buff_data.id = vcu_ipi_id_to_legacy(share_buff_data.id);
 		ret = (long)copy_to_user(user_data_addr, &share_buff_data,
 			(unsigned long)obj_size);
 		if (ret != 0L) {
@@ -2173,6 +2193,10 @@ static long mtk_vcu_unlocked_compat_ioctl(struct file *file, unsigned int cmd,
 
 	switch (cmd) {
 	case COMPAT_VCU_SET_OBJECT:
+	case VCU_SET_OBJECT_LEGACY:
+	case VCU_GET_OBJECT_LEGACY:
+	case VCU_GET_LOG_OBJECT_LEGACY:
+	case VCU_SET_LOG_OBJECT_LEGACY:
 	case VCU_GET_OBJECT:
 	case VCU_GET_LOG_OBJECT:
 #if !IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCODEC_LEGACY)
