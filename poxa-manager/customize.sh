@@ -11,3 +11,5 @@ ui_print "- Settings: $CONF (kept across module updates)"
 ui_print "- Change them in the module's WebUI"
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/bin/pstool" 0 0 0755
+set_perm "$MODPATH/bin/freezelog" 0 0 0755
+set_perm "$MODPATH/bin/bootguard" 0 0 0755

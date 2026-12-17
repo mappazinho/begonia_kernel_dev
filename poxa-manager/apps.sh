@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Applies an app's own settings while it is on screen. Started by service.sh, runs until reboot.
+# Applies an app's own settings while it is on screen, and the low battery slowdown. Started by service.sh, runs until reboot.
 # $D/apps holds one app per line: <package> key=value ...
 MODDIR=$(dirname "$0")
 . "$MODDIR/common.sh"
@@ -24,17 +24,21 @@ pause() { if [ -p "$D/wait" ]; then read -r -t 2 _ <&3; else sleep 2; fi; }
 
 cur=
 away=0
+low_bat; was=$?
 while :; do
 	if [ -s "$D/apps" ]; then find_rule; else rule=; fi
 	# the shade or a permission window hides the app for a moment: wait 3 checks before going back
 	if [ -z "$rule" ] && [ -n "$cur" ] && [ $away -lt 2 ]; then
 		away=$((away + 1))
+		rule=$cur
 	else
 		away=0
-		if [ "$rule" != "$cur" ]; then
-			cur=$rule
-			OVR="${rule#* }" sh "$MODDIR/apply.sh" >/dev/null
-		fi
+	fi
+	low_bat; low=$?
+	if [ "$rule" != "$cur" ] || [ $low != $was ]; then
+		cur=$rule
+		was=$low
+		AUTO=1 OVR="${cur#* }" sh "$MODDIR/apply.sh" >/dev/null
 	fi
 	pause
 done

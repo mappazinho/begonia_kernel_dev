@@ -121,10 +121,11 @@ nav .thumb { border-radius:99px; }
 .thumb.go { transition:transform .32s var(--out), width .32s var(--out), height .32s var(--out); }
 button { transition:transform .18s var(--out), color .2s, background .2s; }
 button:active:not(:disabled) { transform:scale(.95); transition-duration:.06s, .2s, .2s; }
-#oc_d, #chg_d, #f18_d, #pf_d, #ufs_d, #oc_held, #g_fixed, #g_adapt, .unstable, .confirm, .test, #app_pick, #app_edit, #app_d { animation:drop .24s var(--out); }
+#oc_d, #chg_d, #f18_d, #fl_d, #pf_d, #ufs_d, #oc_held, #oc_low, #er_d, #bt_d, #g_fixed, #g_adapt, .unstable, .confirm, .test, #app_pick, #app_edit, #app_d { animation:drop .24s var(--out); }
 .info svg { transition:transform .24s var(--out); }
 .info[aria-expanded=true] svg { transform:scale(1.15); }
 .seg.two { grid-template-columns:1fr 1fr; }
+.seg.four { grid-template-columns:repeat(4,1fr); margin:0 0 14px; background:var(--card); }
 .seg.five { grid-template-columns:repeat(6,1fr); }
 .seg.five button { grid-column:span 2; }
 .seg.five button:nth-child(n+4) { grid-column:span 3; }
@@ -143,10 +144,11 @@ select { font:inherit; font-size:13px; color:var(--fg); background:#100e26; bord
 .app span { min-width:0; flex:1; }
 .app b, .app small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .app small { color:var(--mut); font-size:11px; }
-#app_list:not(:empty) { margin-top:8px; }
+#app_list:not(:empty), #fl_list:not(:empty) { margin-top:8px; }
 #app_found { max-height:336px; overflow-y:auto; margin-top:8px; }
 input[aria-invalid=true] { box-shadow:inset 0 0 0 1.5px var(--warn); }
 .err { color:var(--warn); font-size:12px; margin-top:10px; }
+#fstext { white-space:pre-line; }
 .err:empty { display:none; }
 .btn { font:inherit; font-weight:700; letter-spacing:.06em; border:0; border-radius:99px; padding:14px; width:100%; color:var(--bg); background:var(--fg); min-height:44px; }
 #oc_yes { background:linear-gradient(90deg, var(--fire), var(--amber)); color:#1a0b05; }
@@ -305,7 +307,11 @@ label { cursor:pointer; }
 <!-- SETTINGS -->
 <section class="tab" id="t_settings">
   <h2>Tune it <span>your way.</span></h2>
+  <div class="seg four" id="groups" role="tablist" aria-label="Setting categories">
+    <button role="tab" id="gt_set_cpu" aria-controls="g_set_cpu" data-g="set_cpu" class="on" aria-selected="true">CPU</button><button role="tab" id="gt_set_gpu" aria-controls="g_set_gpu" data-g="set_gpu" aria-selected="false">GPU</button><button role="tab" id="gt_set_bat" aria-controls="g_set_bat" data-g="set_bat" aria-selected="false">Battery</button><button role="tab" id="gt_set_etc" aria-controls="g_set_etc" data-g="set_etc" aria-selected="false">Other</button>
+  </div>
 
+  <div class="group" id="g_set_cpu" role="tabpanel" aria-labelledby="gt_set_cpu">
   <div class="card" id="c_profile">
     <div class="ctl">
     <div class="row">
@@ -318,7 +324,7 @@ label { cursor:pointer; }
       <b>Battery:</b> CPU up to 1.62 GHz (little cores) and 1.67 GHz (big cores), GPU up to 648 MHz. The app on screen keeps one big core and asks for less speed; apps behind it use only little cores. The boost on every touch is held to the same limits.<br>
       <b>Balanced:</b> the ROM's own behavior, with a full-speed boost on every touch.<br>
       <b>Performance:</b> CPU held at 2.0 and 2.05 GHz, GPU up to 850 MHz. The phone's heat limits still apply.<br>
-      Picking a mode also sets the GPU overclock below.</div>
+      Picking a mode also sets the GPU overclock.</div>
     <div class="seg" id="pf_seg" role="radiogroup" aria-labelledby="pf_t">
       <button role="radio" data-v="0">Battery</button><button role="radio" data-v="1">Balanced</button><button role="radio" data-v="2">Performance</button>
     </div>
@@ -327,6 +333,139 @@ label { cursor:pointer; }
     <div class="na">The power modes need a newer kernel.</div>
   </div>
 
+  <div class="card" id="c_erofs_kthread">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="er_t">EROFS decompression threads</span>
+          <button class="info" id="er_i" aria-label="About the EROFS decompression threads" aria-expanded="false" aria-controls="er_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d">Unpacks system files on their own high-priority threads, so apps may open a little faster.</div>
+      <div class="d hide" id="er_d">
+        • Off is the safe choice. The phone still unpacks these files, just the normal way.<br>
+        • With a worn battery, the threads can freeze the phone at low charge.<br>
+        • If the phone freezes or is forced to restart while they're on, the manager turns them off at the next boot.</div>
+      <div class="seg two" id="er_seg" role="radiogroup" aria-labelledby="er_t">
+        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
+      </div>
+    </div>
+    <div class="na">This switch needs a newer kernel.</div>
+  </div>
+  </div>
+
+  <div class="group hide" id="g_set_gpu" role="tabpanel" aria-labelledby="gt_set_gpu">
+  <div class="card" id="c_gpu_oc">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="oc_t">GPU overclock</span>
+          <button class="info" id="oc_i" aria-label="About the GPU overclock" aria-expanded="false" aria-controls="oc_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d hide" id="oc_d">Raises the GPU's top speed. Stock G90T tops out at 806 MHz; 850 MHz works on most chips; 900 MHz is the Helio G95's top step and many G90T chips can't hold it. If the phone restarts within 2 minutes of raising it, it goes back to stock at the next boot.</div>
+      <div class="lvl" id="oc_lvl" role="radiogroup" aria-labelledby="oc_t">
+        <button role="radio" data-v="0"><b>806</b><small>Stock</small></button>
+        <button role="radio" data-v="1"><b>850</b><small>MHz</small></button>
+        <button role="radio" data-v="2"><b>900</b><small class="warn">UNSTABLE!</small></button>
+      </div>
+      <div class="d hide" id="oc_low">Held at stock 806 MHz until the battery is above 20% or charging.</div>
+      <div class="d hide" id="oc_held">Battery mode holds the GPU at 648 MHz. Pick another mode to change this.</div>
+      <div class="unstable hide" id="oc_unstable"><b>UNSTABLE!</b> 900 MHz is beyond what the G90T is sold for. Expect freezes or restarts in heavy games on many chips.</div>
+    </div>
+    <div class="confirm hide" id="oc_confirm" role="alertdialog" aria-labelledby="oc_q">
+      <div class="st" id="oc_q">Try 850 MHz now?</div>
+      <div class="d" id="oc_qd">Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.</div>
+      <div class="acts"><button class="ghost" id="oc_no">Not now</button><button class="btn" id="oc_yes">Try 850 MHz</button></div>
+    </div>
+    <div class="trial hide" id="oc_trial" aria-live="polite"></div>
+    <div class="na">This kernel has no GPU OC switch.</div>
+  </div>
+  </div>
+
+  <div class="group hide" id="g_set_bat" role="tabpanel" aria-labelledby="gt_set_bat">
+  <div class="card" id="c_bat_throttle">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="bt_t">Slow down on low battery</span>
+          <button class="info" id="bt_i" aria-label="About the low battery slowdown" aria-expanded="false" aria-controls="bt_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+        <span class="pill bad hide" id="bt_now">Active now</span>
+      </div>
+      <div class="d">At 20% or less, the CPU runs slower and a GPU overclock goes back to stock.</div>
+      <div class="d hide" id="bt_d">
+        • CPU up to 1.8 GHz, GPU up to 806 MHz. Performance mode waits too.<br>
+        • Normal speed comes back while charging, or above 20%.<br>
+        • A low or worn battery can't always deliver enough power for full speed, and the phone then freezes or turns off.<br>
+        • The kernel's own protection at very low voltage stays on either way.</div>
+      <div class="seg two" id="bt_seg" role="radiogroup" aria-labelledby="bt_t">
+        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
+      </div>
+      <div class="sub" id="bh_box">
+        <div class="row"><label for="bat_heavy"><b>Slow down more</b><span class="d" style="display:block;margin-top:2px">Uses Battery mode at 20% or less: CPU about 1.65 GHz, GPU 648 MHz.</span></label><input type="checkbox" id="bat_heavy"></div>
+      </div>
+    </div>
+    <div class="na">This switch needs a newer kernel.</div>
+  </div>
+
+  <div class="card" id="c_chg_ext">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="chg_t">Extended charging limits</span>
+          <button class="info" id="chg_i" aria-label="About extended charging limits" aria-expanded="false" aria-controls="chg_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d hide" id="chg_d">When the phone gets hot, stock slows fast charging down hard, to about 0.5 A. Extended keeps 0.9–1.2 A at the hottest levels: faster charging, but a warmer battery that wears sooner.</div>
+      <div class="seg two" id="chg_seg" role="radiogroup" aria-labelledby="chg_t">
+        <button role="radio" data-v="0">Stock</button><button role="radio" data-v="1">Extended</button>
+      </div>
+    </div>
+    <div class="na">This kernel has no charging limits switch.</div>
+  </div>
+
+  <div class="card" id="c_force_18w">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="f18_t">Force 18 W charging</span>
+          <button class="info" id="f18_i" aria-label="About forced 18 W charging" aria-expanded="false" aria-controls="f18_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d">For Quick Charge 2.0 chargers. Only turn it on if the charger's label says 9V 2A or more.</div>
+      <div class="d hide" id="f18_d">Stock holds these chargers to about 11 W. A weaker charger can overheat, cut out or keep reconnecting. If its voltage drops too far, the phone goes back to the stock limit until you replug it. QC3 and PD chargers already charge faster, and 5 V chargers can't reach 18 W.</div>
+      <div class="seg two" id="f18_seg" role="radiogroup" aria-labelledby="f18_t">
+        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
+      </div>
+    </div>
+    <div class="na">This kernel has no 18 W charging switch.</div>
+  </div>
+
+  <div class="card" id="c_freeze">
+    <div class="ctl">
+      <div class="row">
+        <div class="grow">
+          <span class="st" id="fl_t">Freeze logger</span>
+          <button class="info" id="fl_i" aria-label="About the freeze logger" aria-expanded="false" aria-controls="fl_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+        </div>
+      </div>
+      <div class="d">Saves the kernel log and battery readings every second, so there's a record if the phone freezes or restarts.</div>
+      <div class="d hide" id="fl_d">
+        • Turn it on if your phone freezes or restarts, then use the phone as usual. A report shows up here after it happens.<br>
+        • It uses a little battery and writes to storage the whole time the phone is awake, so turn it off when you're done.<br>
+        • Reports stay on your phone until you share them. They can contain Wi-Fi and app names.</div>
+      <div class="seg two" id="fl_seg" role="radiogroup" aria-labelledby="fl_t">
+        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
+      </div>
+      <div id="fl_list"></div>
+      <div class="d hide" id="fl_none">Nothing recorded yet.</div>
+      <div class="acts hide" id="fl_acts"><button class="ghost" id="fl_del">Delete reports</button><button class="ghost" id="fl_save">Save to Download</button></div>
+    </div>
+  </div>
+  </div>
+
+  <div class="group hide" id="g_set_etc" role="tabpanel" aria-labelledby="gt_set_etc">
   <div class="card" id="c_apps">
     <div class="ctl">
       <div class="row">
@@ -364,65 +503,6 @@ label { cursor:pointer; }
       </div>
     </div>
     <div class="na">Per-app settings need a newer kernel.</div>
-  </div>
-
-  <div class="card" id="c_gpu_oc">
-    <div class="ctl">
-      <div class="row">
-        <div class="grow">
-          <span class="st" id="oc_t">GPU overclock</span>
-          <button class="info" id="oc_i" aria-label="About the GPU overclock" aria-expanded="false" aria-controls="oc_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
-        </div>
-      </div>
-      <div class="d hide" id="oc_d">Raises the GPU's top speed. Stock G90T tops out at 806 MHz; 850 MHz works on most chips; 900 MHz is the Helio G95's top step and many G90T chips can't hold it. If the phone restarts within 2 minutes of raising it, it goes back to stock at the next boot.</div>
-      <div class="lvl" id="oc_lvl" role="radiogroup" aria-labelledby="oc_t">
-        <button role="radio" data-v="0"><b>806</b><small>Stock</small></button>
-        <button role="radio" data-v="1"><b>850</b><small>MHz</small></button>
-        <button role="radio" data-v="2"><b>900</b><small class="warn">UNSTABLE!</small></button>
-      </div>
-      <div class="d hide" id="oc_held">Battery mode holds the GPU at 648 MHz. Pick another mode to change this.</div>
-      <div class="unstable hide" id="oc_unstable"><b>UNSTABLE!</b> 900 MHz is beyond what the G90T is sold for. Expect freezes or restarts in heavy games on many chips.</div>
-    </div>
-    <div class="confirm hide" id="oc_confirm" role="alertdialog" aria-labelledby="oc_q">
-      <div class="st" id="oc_q">Try 850 MHz now?</div>
-      <div class="d" id="oc_qd">Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.</div>
-      <div class="acts"><button class="ghost" id="oc_no">Not now</button><button class="btn" id="oc_yes">Try 850 MHz</button></div>
-    </div>
-    <div class="trial hide" id="oc_trial" aria-live="polite"></div>
-    <div class="na">This kernel has no GPU OC switch.</div>
-  </div>
-
-  <div class="card" id="c_chg_ext">
-    <div class="ctl">
-      <div class="row">
-        <div class="grow">
-          <span class="st" id="chg_t">Extended charging limits</span>
-          <button class="info" id="chg_i" aria-label="About extended charging limits" aria-expanded="false" aria-controls="chg_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
-        </div>
-      </div>
-      <div class="d hide" id="chg_d">When the phone gets hot, stock slows fast charging down hard, to about 0.5 A. Extended keeps 0.9–1.2 A at the hottest levels: faster charging, but a warmer battery that wears sooner.</div>
-      <div class="seg two" id="chg_seg" role="radiogroup" aria-labelledby="chg_t">
-        <button role="radio" data-v="0">Stock</button><button role="radio" data-v="1">Extended</button>
-      </div>
-    </div>
-    <div class="na">This kernel has no charging limits switch.</div>
-  </div>
-
-  <div class="card" id="c_force_18w">
-    <div class="ctl">
-      <div class="row">
-        <div class="grow">
-          <span class="st" id="f18_t">Force 18 W charging</span>
-          <button class="info" id="f18_i" aria-label="About forced 18 W charging" aria-expanded="false" aria-controls="f18_d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
-        </div>
-      </div>
-      <div class="d">For Quick Charge 2.0 chargers. Only turn it on if the charger's label says 9V 2A or more.</div>
-      <div class="d hide" id="f18_d">Stock holds these chargers to about 11 W. A weaker charger can overheat, cut out or keep reconnecting. If its voltage drops too far, the phone goes back to the stock limit until you replug it. QC3 and PD chargers already charge faster, and 5 V chargers can't reach 18 W.</div>
-      <div class="seg two" id="f18_seg" role="radiogroup" aria-labelledby="f18_t">
-        <button role="radio" data-v="0">Off</button><button role="radio" data-v="1">On</button>
-      </div>
-    </div>
-    <div class="na">This kernel has no 18 W charging switch.</div>
   </div>
 
   <div class="card" id="c_ps_mode">
@@ -479,6 +559,7 @@ label { cursor:pointer; }
     </div>
     <div class="na">This kernel has no proximity switch.</div>
   </div>
+  </div>
 
   <div id="msg" aria-live="polite"></div>
   <p style="text-align:center"><button class="ghost" id="reset">Reset to defaults</button></p>
@@ -533,8 +614,8 @@ const PST = MOD + '/bin/pstool';
 const D = '/data/adb/poxa';
 const P = '/sys/module/poxa/parameters';
 const DEMO = typeof ksu === 'undefined';
-const DEF = { profile: '1', gpu_oc: '0', ps_mode: '0', ps_fixed_near: '160', ps_fixed_far: '148', ps_near_margin: '25', ps_far_margin: '12', ps_floor: '0', ps_min: '0', ps_max: '0', chg_ext: '0', force_18w: '0' };
-const NAME = { profile: 'the power mode', gpu_oc: 'GPU overclock', ps_mode: 'proximity', ps_fixed_near: 'proximity', ps_fixed_far: 'proximity', ps_near_margin: 'proximity', ps_far_margin: 'proximity', ps_floor: 'proximity floor', chg_ext: 'extended charging limits', force_18w: 'forced 18 W charging' };
+const DEF = { profile: '1', gpu_oc: '0', ps_mode: '0', ps_fixed_near: '160', ps_fixed_far: '148', ps_near_margin: '25', ps_far_margin: '12', ps_floor: '0', ps_min: '0', ps_max: '0', chg_ext: '0', force_18w: '0', freeze_log: '0', erofs_kthread: '0', bat_throttle: '1', bat_heavy: '0' };
+const NAME = { profile: 'the power mode', gpu_oc: 'GPU overclock', ps_mode: 'proximity', ps_fixed_near: 'proximity', ps_fixed_far: 'proximity', ps_near_margin: 'proximity', ps_far_margin: 'proximity', ps_floor: 'proximity floor', chg_ext: 'extended charging limits', force_18w: 'forced 18 W charging', erofs_kthread: 'EROFS decompression threads' };
 const PS_KEYS = ['ps_min', 'ps_max', 'ps_fixed_near', 'ps_fixed_far', 'ps_near_margin', 'ps_far_margin'];
 const OC_MHZ = [806, 850, 900];
 // new kernels report the level 0/1/2, older ones Y/N
@@ -632,7 +713,9 @@ function thumb(bar) {
     t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
     t.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
   };
-  new MutationObserver(() => place(!!t.style.width)).observe(bar, { subtree: true, attributeFilter: ['class'] });
+  const mo = new MutationObserver(() => place(!!t.style.width));
+  mo.observe(bar, { subtree: true, attributeFilter: ['class'] });
+  mo.observe(document.documentElement, { attributeFilter: ['dir'] });
   // first layout and size changes jump; skip while a slide is running
   let w = 0;
   new ResizeObserver(() => { if (bar.offsetWidth !== w) { w = bar.offsetWidth; place(false); } }).observe(bar);
@@ -655,6 +738,20 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   barView();
   if (tab !== 'settings') testStop();
   if (tab === 'stats') statsStart(); else statsStop();
+});
+
+// ---- setting categories
+const groupBtns = [...document.querySelectorAll('#groups button')];
+groupBtns.forEach((b, i) => {
+  b.onclick = () => {
+    if (b.dataset.g !== 'set_etc') testStop();
+    groupBtns.forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $('g_' + x.dataset.g).classList.toggle('hide', !on); });
+    $('oc_confirm').classList.add('hide');
+  };
+  b.onkeydown = e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key] * (document.documentElement.dir === 'rtl' ? -1 : 1);
+    if (d) { const n = groupBtns[(i + d + groupBtns.length) % groupBtns.length]; n.click(); n.focus(); }
+  };
 });
 
 // ---- graphs: left axis with units, 60 s of samples
@@ -747,7 +844,7 @@ function statsGot(o) {
   if (kv.cputemp) $('cpu_temp').textContent = (kv.cputemp / 1000).toFixed(1) + ' °C';
   // GPU
   const gf = /g_cur_opp_freq = (\d+)/.exec(o), gl = /gpu_loading = (\d+)/.exec(o);
-  const lv = ocLevel(kv.gpuoc), oc = lv > 0, gmax = saved.profile === '0' ? 648 : OC_MHZ[lv];
+  const lv = ocLevel(kv.gpuoc), oc = lv > 0, gmax = /^[Y1]/.test(kv.gpusave || '') ? 648 : OC_MHZ[lv];
   const pill = $('gpu_oc_pill'); pill.textContent = oc ? `OC · ${gmax} MHz` : T('{0} MHz max', gmax); pill.classList.toggle('hot', oc);
   if (oc && trialEnd > Date.now()) trialView();
   if (gf) { const m = Math.round(gf[1] / 1000); $('gpu_freq').innerHTML = m + '<small>MHz</small>'; push(hist.gpu, m); }
@@ -786,7 +883,7 @@ const msg = (t, bad) => {
   clearTimeout(msgT); if (!bad && !t.endsWith('…')) msgT = setTimeout(() => $('msg').textContent = '', 6000);
 };
 
-for (const [b, d] of [['pf_i', 'pf_d'], ['app_i', 'app_d'], ['oc_i', 'oc_d'], ['chg_i', 'chg_d'], ['f18_i', 'f18_d'], ['ufs_i', 'ufs_d']]) $(b).onclick = e => {
+for (const [b, d] of [['pf_i', 'pf_d'], ['app_i', 'app_d'], ['oc_i', 'oc_d'], ['chg_i', 'chg_d'], ['f18_i', 'f18_d'], ['ufs_i', 'ufs_d'], ['fl_i', 'fl_d'], ['er_i', 'er_d'], ['bt_i', 'bt_d']]) $(b).onclick = e => {
   const open = $(d).classList.toggle('hide') === false;
   e.currentTarget.setAttribute('aria-expanded', open);
 };
@@ -860,15 +957,15 @@ let langRead = false;
 async function load() {
   const r = await exec(
     `cat /proc/version; echo @; cat ${D}/settings 2>/dev/null; echo @; ` +
-    `for f in gpu_oc ps_mode ps_floor chg_ext force_18w gpu_save; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
+    `for f in gpu_oc ps_mode ps_floor chg_ext force_18w gpu_save erofs_kthread; do [ -e ${P}/$f ] && echo $f=$(cat ${P}/$f); done; ` +
     `t=$(stat -c %Y ${D}/oc_trial 2>/dev/null) && echo trial=$(($(date +%s) - t)); ` +
-    `[ -x ${PST} ] && echo pstool=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; ` +
+    `[ -e /dev/poxa_low ] && echo low=1; [ -x ${PST} ] && echo pstool=1; echo @; cat ${D}/failsafe 2>/dev/null; echo @; ` +
     // one read per write: cat, since toybox grep reads twice and an empty command dumps the whole UFS log
-    `{ echo 2 > /proc/ufs_debug && cat /proc/ufs_debug | grep offset; } 2>/dev/null; echo chip=$(cat /sys/block/sda/device/vendor /sys/block/sda/device/model 2>/dev/null); echo @; cat ${MOD}/module.prop; echo @; cat ${D}/apps 2>/dev/null; echo @; cat ${D}/lang 2>/dev/null; true`);
+    `{ echo 2 > /proc/ufs_debug && cat /proc/ufs_debug | grep offset; } 2>/dev/null; echo chip=$(cat /sys/block/sda/device/vendor /sys/block/sda/device/model 2>/dev/null); echo @; cat ${MOD}/module.prop; echo @; cat ${D}/apps 2>/dev/null; echo @; cat ${D}/lang 2>/dev/null; echo @; sh ${MOD}/freeze.sh list; true`);
   const parts = (r.out + '\n').split('@\n'); // the managers drop the last newline
-  if (r.errno || parts.length < 8) { rootView(false, (r.err || '').trim() || (r.errno ? 'error ' + r.errno : T('no output'))); return false; }
+  if (r.errno || parts.length < 9) { rootView(false, (r.err || '').trim() || (r.errno ? 'error ' + r.errno : T('no output'))); return false; }
   rootView(true);
-  const [ver, conf, liveTxt, fs, ufs, mprop, appTxt, langTxt] = parts;
+  const [ver, conf, liveTxt, fs, ufs, mprop, appTxt, langTxt, frTxt] = parts;
   if (!langRead) { langRead = true; if (langTxt.trim() && langTxt.trim() !== lang) await setLang(langTxt.trim()); }
   // /proc/version, not uname: SUSFS can spoof uname
   const rel = /Linux version (\S+)/.exec(ver), num = /#(\d+)/.exec(ver), kd = /\w{3} (\w{3}) +(\d+) [\d:]+ (?:\w+ )?(\d{4})\s*$/.exec(ver.trim());
@@ -893,8 +990,11 @@ async function load() {
   appsFrom(appTxt);
   $('c_chg_ext').classList.toggle('off', !('chg_ext' in live));
   $('c_force_18w').classList.toggle('off', !('force_18w' in live));
+  $('c_erofs_kthread').classList.toggle('off', !('erofs_kthread' in live));
+  $('c_bat_throttle').classList.toggle('off', !('gpu_save' in live));
   pfView();
   chgView();
+  freezeView(frTxt);
   toolView();
   ocView();
   if (!filled || !psDirty()) { psFill(); filled = true; }
@@ -902,7 +1002,7 @@ async function load() {
   trialFrom(live.trial);
   $('failsafe').classList.toggle('hide', !fs.trim());
   // "<date> <time> <what happened>"
-  $('fstext').textContent = fs.trim().replace(/^(\S+ \S+) (.*)/, (_, d, w) => d + ' · ' + T(w));
+  $('fstext').textContent = fs.trim().replace(/^(\S+ \S+) (.*)/gm, (_, d, w) => d + ' · ' + T(w));
   return true;
 }
 // JEDEC UFS health descriptor: life time 1..10 = 10% steps, 11 = past its rated life, 0 = not reported
@@ -933,7 +1033,7 @@ function toolView() {
 function setBusy(on) {
   busy = on;
   document.querySelectorAll('#t_settings input, #t_settings button, #t_settings select, #savebar button').forEach(e => e.disabled = on);
-  if (!on) { toolView(); ocView(); }
+  if (!on) { toolView(); ocView(); lowView(); }
 }
 
 // writes saved+changes to the settings file and applies it; values are digits only, so the shell line is safe
@@ -1043,18 +1143,59 @@ $('app_ok').onclick = () => {
 };
 $('app_del').onclick = () => { const n = { ...rules }; delete n[editing]; appsSave(n, T('{0} removed.', label(editing))); };
 
-// ---- charging switches: no trial needed
+// ---- on/off switches
 const CHG = [['chg_seg', 'chg_ext', 'Extended charging limits on.', 'Stock charging limits.'],
-  ['f18_seg', 'force_18w', 'Force 18 W on. A connected charger follows within 10 seconds.', 'Force 18 W off.']];
+  ['f18_seg', 'force_18w', 'Force 18 W on. A connected charger follows within 10 seconds.', 'Force 18 W off.'],
+  ['fl_seg', 'freeze_log', 'Freeze logger on.', 'Freeze logger off.'],
+  ['er_seg', 'erofs_kthread', 'EROFS decompression threads on.', 'EROFS decompression threads off.'],
+  ['bt_seg', 'bat_throttle', 'Low battery slowdown on.', 'Low battery slowdown off.']];
 function chgView() {
   for (const [seg, key] of CHG) document.querySelectorAll(`#${seg} button`).forEach(b => { const on = b.dataset.v === (saved[key] === '1' ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  lowView();
 }
+function lowView() {
+  $('bat_heavy').checked = saved.bat_heavy === '1';
+  $('bh_box').classList.toggle('hide', saved.bat_throttle === '0');
+  $('bt_now').classList.toggle('hide', !live.low);
+}
+$('bat_heavy').onchange = e => commit({ bat_heavy: e.target.checked ? '1' : '0' }, T(e.target.checked ? 'Slows down more at 20%.' : 'Back to the normal slowdown.'));
+// the choices that can bring freezes back ask first
+const RISKY = {
+  erofs_kthread: ['1', 'c_erofs_kthread', 'Turn the threads on?', "If your battery is worn, this can cause random freezes. After a freeze or a forced restart, the manager turns it off again at the next boot.", 'Turn on'],
+  bat_throttle: ['0', 'c_bat_throttle', 'Turn the slowdown off?', 'The phone then asks for full speed, GPU overclock included, down to 0%. A worn battery may not keep up, and the phone can freeze or turn off.', 'Turn off'] };
 for (const [seg, key, on, off] of CHG) document.querySelectorAll(`#${seg} button`).forEach(b => b.onclick = () => {
+  $('oc_confirm').classList.add('hide');
   if (b.dataset.v === saved[key]) return;
+  const ch = { [key]: b.dataset.v }, done = T(b.dataset.v === '1' ? on : off), k = RISKY[key];
+  if (k && k[0] === b.dataset.v) { confirmBox(k[1], T(k[2]), T(k[3]), T(k[4]), ch, done); return; }
   pick(b);
-  commit({ [key]: b.dataset.v }, T(b.dataset.v === '1' ? on : off));
+  commit(ch, done);
 });
 
+// ---- freeze logger: reports are named <time>-<what>-<battery %>-<voltage>
+const FR = { forced: 'Restarted with the power key', hang: 'Froze and restarted by itself', crash: 'Kernel crash', off: 'Turned off suddenly',
+  freeze: 'Froze, then recovered', ui: 'Android restarted by itself' };
+function freezeView(t) {
+  const rows = t.split('\n').map(l => /^(\d+)-(\w+)-(\w+)-(\w+)$/.exec(l.trim())).filter(m => m && FR[m[2]]);
+  $('fl_list').replaceChildren(...rows.map(([, at, what, cap, uv]) => {
+    const d = document.createElement('div'), n = document.createElement('span'), b = document.createElement('b'), i = document.createElement('small');
+    d.className = 'app'; b.textContent = T(FR[what]);
+    const v = +uv > 100000 ? uv / 1e6 : uv / 1000;
+    i.textContent = [new Date(at * 1000).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      cap !== 'x' && cap + '%', v > 0 && v.toFixed(2) + ' V'].filter(Boolean).map(x => `\u2068${x}\u2069`).join(' · ');
+    n.append(b, i); d.append(n); return d;
+  }));
+  $('fl_acts').classList.toggle('hide', !rows.length);
+  $('fl_none').classList.toggle('hide', !!rows.length || saved.freeze_log !== '1');
+}
+$('fl_save').onclick = async () => {
+  const r = await run(`sh ${MOD}/freeze.sh export`, 20000), n = /copied (\d+)/.exec(r.out);
+  if (n) msg(T('Saved to Download: {0} reports.', n[1])); else msg(T("Couldn't save the reports."), true);
+};
+$('fl_del').onclick = async () => {
+  const r = await exec(`sh ${MOD}/freeze.sh clear`);
+  if (r.errno) msg(T("Couldn't delete the reports."), true); else { freezeView(''); msg(T('Reports deleted.')); }
+};
 // ---- power mode: also sets the GPU level, and going up to 850 MHz asks first like the GPU card does
 const PF = [['Battery mode on.', 'Slower CPU and GPU for longer battery life.'], ['Balanced mode on.', 'The stock settings.'],
   ['Performance mode on.', 'CPU always at top speed, even in light use. The phone gets warmer and the battery drains faster.']];
@@ -1066,19 +1207,21 @@ document.querySelectorAll('#pf_seg button').forEach(b => b.onclick = () => {
   const v = b.dataset.v, oc = v === '2' ? 1 : 0;
   $('oc_confirm').classList.add('hide');
   if (v === saved.profile) return;
-  if ('gpu_oc' in live && oc > ocLive()) ask(oc, { profile: v, gpu_oc: String(oc) }, 'c_profile');
+  if ('gpu_oc' in live && oc > ocLive() && !live.low) ask(oc, { profile: v, gpu_oc: String(oc) }, 'c_profile');
   else { pick(b); commit({ profile: v, gpu_oc: String(oc) }, T(PF[v][0])); }
 });
 
 // ---- GPU OC level: stepping up asks first and starts the 2-minute trial
-let ocAsk = null;
 function ask(v, changes, card) {
-  ocAsk = changes;
-  $('oc_q').textContent = T('Try {0} MHz now?', OC_MHZ[v]);
-  $('oc_qd').textContent = (v === 2 ? T('UNSTABLE! Many G90T chips freeze or restart at 900 MHz.') + ' ' : '') +
-    T('Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.');
-  $('oc_yes').textContent = T('Try {0} MHz', OC_MHZ[v]);
-  $('oc_confirm').classList.toggle('hot', v === 2);
+  confirmBox(card, T('Try {0} MHz now?', OC_MHZ[v]), (v === 2 ? T('UNSTABLE! Many G90T chips freeze or restart at 900 MHz.') + ' ' : '') +
+    T('Use the phone normally for 2 minutes. If it freezes or restarts in that time, it goes back to stock at the next boot.'),
+    T('Try {0} MHz', OC_MHZ[v]), changes, T('GPU at {0} MHz. Trial started.', OC_MHZ[v]), v === 2);
+}
+let asked = null;
+function confirmBox(card, q, why, yes, changes, done, hot) {
+  asked = [changes, done];
+  $('oc_q').textContent = q; $('oc_qd').textContent = why; $('oc_yes').textContent = yes;
+  $('oc_confirm').classList.toggle('hot', !!hot);
   $(card).append($('oc_confirm'));
   $('oc_confirm').classList.remove('hide'); $('oc_yes').focus();
 }
@@ -1088,9 +1231,10 @@ function ocView() {
   document.querySelectorAll('#oc_lvl button').forEach(b => {
     const v = +b.dataset.v, on = v === cur;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
-    b.disabled = busy || saved.profile === '0' || (v === 2 && oldK);
+    b.disabled = busy || saved.profile === '0' || (live.low && v) || (v === 2 && oldK);
   });
   $('oc_held').classList.toggle('hide', saved.profile !== '0');
+  $('oc_low').classList.toggle('hide', !live.low || saved.profile === '0');
   $('oc_unstable').classList.toggle('hide', cur !== 2);
   [1, 2].forEach(n => $('c_gpu_oc').classList.toggle('oc' + n, cur === n));
 }
@@ -1107,7 +1251,8 @@ document.querySelectorAll('#oc_lvl button').forEach(b => b.onclick = () => {
 $('oc_no').onclick = () => { $('oc_confirm').classList.add('hide'); };
 $('oc_yes').onclick = async () => {
   $('oc_confirm').classList.add('hide');
-  if (await commit(ocAsk, T('GPU at {0} MHz. Trial started.', OC_MHZ[ocAsk.gpu_oc])) && !live.trial) trialFrom('0');
+  const [changes, done] = asked;
+  if (await commit(changes, done) && +changes.gpu_oc > 0 && !live.trial && !live.low) trialFrom('0');
 };
 
 // ---- OC trial countdown (apply.sh keeps the marker for 120 s)
@@ -1260,8 +1405,8 @@ function demo(cmd) {
       `bat_voltage_now 3987000\nbat_charge_full 4387000\nbat_cycle_count 214\nuptime ${7000 + dt}\n`;
   }
   if (cmd.startsWith('cat /proc/version')) return 'Linux version 4.14.356-PoxaSuzaku-g95b0aba55 (runner@ci) (clang version 18.0.0) #1 SMP PREEMPT Sat Dec 6 14:20:11 UTC 2026\n@\n' +
-    `gpu_oc=${demoOc}\nps_mode=${demoMode}\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\nps_floor=0\nchg_ext=0\nforce_18w=0\n@\n` +
-    `gpu_oc=${demoOc}\nps_mode=2\nps_floor=137\nchg_ext=N\nforce_18w=N\ngpu_save=N\ntrial=18\npstool=1\n@\n@\n[offset 0x02]: bPreEOLInfo = 0x1\n[offset 0x03]: bDeviceLifeTimeEstA = 0x2\n[offset 0x04]: bDeviceLifeTimeEstB = 0x1\nchip=SKhynix H9HQ53AECMMDAR\n@\nid=poxasuzaku\nversion=v4\nbuilddate=6 Dec 2026\n@\ncom.mobile.legends profile=2 gpu_oc=1 chg_ext=1 ps_mode=3\norg.telegram.messenger profile=0 gpu_oc=0\n@\n${(/lang=(\w+)/.exec(location.search) || [])[1] || ''}\n`;
+    `gpu_oc=${demoOc}\nps_mode=${demoMode}\nps_fixed_near=160\nps_fixed_far=148\nps_near_margin=25\nps_far_margin=12\nps_floor=0\nchg_ext=0\nforce_18w=0\nfreeze_log=1\nerofs_kthread=0\nbat_throttle=1\nbat_heavy=0\n@\n` +
+    `gpu_oc=${demoOc}\nps_mode=2\nps_floor=137\nchg_ext=N\nforce_18w=N\ngpu_save=N\nerofs_kthread=N\n${location.search.includes('low') ? 'low=1\n' : ''}trial=18\npstool=1\n@\n@\n[offset 0x02]: bPreEOLInfo = 0x1\n[offset 0x03]: bDeviceLifeTimeEstA = 0x2\n[offset 0x04]: bDeviceLifeTimeEstB = 0x1\nchip=SKhynix H9HQ53AECMMDAR\n@\nid=poxasuzaku\nversion=v4\nbuilddate=6 Dec 2026\n@\ncom.mobile.legends profile=2 gpu_oc=1 chg_ext=1 ps_mode=3\norg.telegram.messenger profile=0 gpu_oc=0\n@\n${(/lang=(\w+)/.exec(location.search) || [])[1] || ''}\n@\n1797486120-forced-12-3214000\n1797399300-off-9-3108000\n1797380000-freeze-31-3702000\n`;
   if (cmd.includes('query-activities')) return 'package:com.mobile.legends\npackage:org.telegram.messenger\npackage:com.discord\n@\n2 activities found:\n  Activity #0:\n    com.android.camera/.Camera\n    com.android.settings/com.android.settings.MiuiSettings\n';
   if (cmd.includes('apply.sh')) return 'ok ps_mode\nok gpu_oc\n';
   if (cmd.includes('pstool read')) return String(Math.round(140 + 30 * Math.max(0, Math.sin(Date.now() / 700)))) + '\n';
@@ -1276,6 +1421,7 @@ load();
 statsStart();
 const start = document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`);
 if (start) start.click();
+if (DEMO && /set=(\w+)/.test(location.search)) $('gt_set_' + /set=(\w+)/.exec(location.search)[1]).click();
 if (DEMO && location.search.includes('test')) setTimeout(() => $('test').click(), 300);
 if (DEMO && location.search.includes('info')) setTimeout(() => { $('oc_i').click(); $('chg_i').click(); }, 300);
 if (DEMO && location.search.includes('ask2')) setTimeout(() => document.querySelector('#oc_lvl [data-v="2"]').click(), 300);

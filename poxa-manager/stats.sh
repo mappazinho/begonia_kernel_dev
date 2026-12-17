@@ -11,6 +11,7 @@ done
 [ -s $D/cpuzone ] && echo "cputemp $(cat $(cat $D/cpuzone))"
 grep -E "g_cur_opp_freq|gpu_loading" /proc/gpufreq/gpufreq_var_dump 2>/dev/null
 [ -e /sys/module/poxa/parameters/gpu_oc ] && echo "gpuoc $(cat /sys/module/poxa/parameters/gpu_oc)"
+[ -e /sys/module/poxa/parameters/gpu_save ] && echo "gpusave $(cat /sys/module/poxa/parameters/gpu_save)"
 B=/sys/class/power_supply/battery
 for f in capacity status temp current_now voltage_now charge_full charge_full_design cycle_count health; do
 	[ -r $B/$f ] && echo "bat_$f $(cat $B/$f)"
