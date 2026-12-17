@@ -121,7 +121,7 @@ jobs:
         import os
         want = '-PoxaSuzaku' + os.environ['TAG']
         assert ver.split()[2].endswith(want), ver
-        for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext', b'poxa.force_18w', b'poxa.gpu_save'):
+        for p in (b'poxa.gpu_oc', b'poxa.ps_mode', b'poxa.chg_ext', b'poxa.force_18w', b'poxa.gpu_save', b'poxa.erofs_kthread'):
             assert p in img, 'runtime switch %s missing' % p.decode()
         if os.environ['KSU'] == 'true':
             assert b'v3.4.2-legacy' in img, 'not KernelSU Next v3.4.2-legacy'

@@ -78,7 +78,7 @@ config EROFS_FS_ZIP
 
 config EROFS_FS_PCPU_KTHREAD
 	bool "EROFS per-cpu decompression kthread workers"
-	depends on EROFS_FS_ZIP
+	depends on EROFS_FS_ZIP && HOTPLUG_CPU
 	help
 	  Saying Y here enables per-CPU kthread workers pool to carry out
 	  async decompression for low latencies on some architectures.

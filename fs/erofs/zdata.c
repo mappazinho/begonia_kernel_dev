@@ -7,7 +7,9 @@
 #include "compress.h"
 #include <linux/prefetch.h>
 #include <linux/overflow.h>
+#include <linux/cpu.h>
 #include <linux/cpuhotplug.h>
+#include <linux/moduleparam.h>
 #include <trace/events/erofs.h>
 
 /*
@@ -127,6 +129,8 @@ static struct workqueue_struct *z_erofs_workqueue __read_mostly;
 
 #ifdef CONFIG_EROFS_FS_PCPU_KTHREAD
 static struct kthread_worker __rcu **z_erofs_pcpu_workers;
+/* begonia: poxa.erofs_kthread, off by default: the threads freeze phones with worn batteries */
+static bool erofs_kthread;
 
 static void erofs_destroy_percpu_workers(void)
 {
@@ -167,6 +171,9 @@ static int erofs_init_percpu_workers(void)
 	if (!z_erofs_pcpu_workers)
 		return -ENOMEM;
 
+	if (!erofs_kthread)
+		return 0;
+
 	for_each_online_cpu(cpu) {	/* could miss cpu{off,on}line? */
 		worker = erofs_init_percpu_worker(cpu);
 		if (!IS_ERR(worker))
@@ -186,6 +193,9 @@ static enum cpuhp_state erofs_cpuhp_state;
 static int erofs_cpu_online(unsigned int cpu)
 {
 	struct kthread_worker *worker, *old;
+
+	if (!READ_ONCE(erofs_kthread))
+		return 0;
 
 	worker = erofs_init_percpu_worker(cpu);
 	if (IS_ERR(worker))
@@ -212,11 +222,44 @@ static int erofs_cpu_offline(unsigned int cpu)
 	rcu_assign_pointer(z_erofs_pcpu_workers[cpu], NULL);
 	spin_unlock(&z_erofs_pcpu_worker_lock);
 
-	synchronize_rcu();
-	if (worker)
+	if (worker) {
+		synchronize_rcu();
 		kthread_destroy_worker(worker);
+	}
 	return 0;
 }
+
+/* without the threads, decompression uses z_erofs_workqueue */
+static int erofs_kthread_set(const char *val, const struct kernel_param *kp)
+{
+	unsigned int cpu;
+	int err, ret = param_set_bool(val, kp);
+
+	/* set on the command line, before init */
+	if (ret || !z_erofs_pcpu_workers)
+		return ret;
+
+	get_online_cpus();
+	for_each_online_cpu(cpu) {
+		if (!erofs_kthread) {
+			erofs_cpu_offline(cpu);
+			continue;
+		}
+		err = erofs_cpu_online(cpu);
+		if (err)
+			ret = err;
+	}
+	put_online_cpus();
+	return ret;
+}
+
+static const struct kernel_param_ops erofs_kthread_ops = {
+	.set = erofs_kthread_set,
+	.get = param_get_bool,
+};
+#undef MODULE_PARAM_PREFIX
+#define MODULE_PARAM_PREFIX "poxa."
+module_param_cb(erofs_kthread, &erofs_kthread_ops, &erofs_kthread, 0644);
 
 static int erofs_cpu_hotplug_init(void)
 {
